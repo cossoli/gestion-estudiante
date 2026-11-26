@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script src="/auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mesas de examen — Secretaría IFDC</title>
@@ -80,6 +81,10 @@
           <option value="1">Activas</option>
           <option value="0">Cerradas</option>
         </select>
+        <label style="display:flex; align-items:center; gap:6px; white-space:nowrap;">
+          <input type="checkbox" id="filtroSoloInscriptos" onchange="filtrar()" style="width:20px; height:20px; cursor:pointer; accent-color:#4CAF1A;">
+          Solo con inscriptos
+        </label>
         <button class="btn btn-secondary" onclick="cargar()">⟳ Actualizar</button>
       </div>
     </div>
@@ -145,6 +150,13 @@
         <div class="field">
           <label class="field-label">Tribunal (además del docente titular)</label>
           <input id="mesaTribunal" type="text" placeholder="Ej: Contreras Azanza — Tomaselli Pizá">
+        </div>
+        <div class="field">
+          <label class="field-label">Condición del examen</label>
+          <select id="mesaCondicion">
+            <option value="regular">Regular</option>
+            <option value="libre">Libre</option>
+          </select>
         </div>
 
         <div class="grid grid-2" style="gap:14px">
@@ -247,12 +259,14 @@ function filtrar() {
   const turno   = document.getElementById('filtroTurno').value;
   const carrera = document.getElementById('filtroCarrera').value;
   const activa  = document.getElementById('filtroActiva').value;
+  const soloInscriptos = document.getElementById('filtroSoloInscriptos').checked;
 
   const datos = todasLasMesas.filter(m => {
     if (turno   && m.turno !== turno)          return false;
     if (carrera && m.nombre_carrera !== carrera) return false;
     if (activa === '1' && !m.activa)           return false;
     if (activa === '0' &&  m.activa)           return false;
+    if (soloInscriptos && (!m.total_inscriptos || m.total_inscriptos < 1)) return false;
     return true;
   });
   renderMesas(datos);
@@ -271,7 +285,7 @@ function renderMesas(datos) {
     <div class="mesa-card ${m.activa ? 'activa' : 'inactiva'}">
       <div class="mesa-header">
         <div>
-          <div class="mesa-titulo">${esc(m.nombre_materia)}</div>
+          <div class="mesa-titulo">${esc(m.nombre_materia)}${m.condicion === 'libre' ? ' <span class="pill" style="background:#e3f0ff;color:#1a56a0;margin-left:6px">Libre</span>' : ''}</div>
           <div class="mesa-meta">
             ${esc(m.nombre_carrera)} ·
             ${turnoLabel[m.turno] || m.turno} ${esc(String(m.anio))}
@@ -383,6 +397,7 @@ function abrirModalMesa() {
   document.getElementById('mesaCarrera').value  = '';
   document.getElementById('mesaMateria').innerHTML = '<option value="">Primero seleccioná la carrera</option>';
   document.getElementById('mesaTurno').value    = '';
+  document.getElementById('mesaCondicion').value = 'regular';
   document.getElementById('mesaAnio').value     = new Date().getFullYear();
   document.getElementById('mesaFecha').value    = '';
   document.getElementById('mesaAula').value     = '';
@@ -404,6 +419,7 @@ async function editarMesa(id) {
   await cargarMateriasPorCarrera();
   document.getElementById('mesaMateria').value  = mesa.id_materia;
   document.getElementById('mesaTurno').value    = mesa.turno;
+  document.getElementById('mesaCondicion').value = mesa.condicion || 'regular';
   document.getElementById('mesaAnio').value     = mesa.anio;
   document.getElementById('mesaFecha').value    = mesa.fecha_mesa ? mesa.fecha_mesa.split('T')[0] : '';
       document.getElementById('mesaHora').value     = mesa.hora_mesa ? mesa.hora_mesa.substring(0,5) : '';
@@ -439,6 +455,7 @@ async function guardarMesa() {
   const status     = document.getElementById('modalMesaStatus');
   const idMateria  = parseInt(document.getElementById('mesaMateria').value) || 0;
   const turno      = document.getElementById('mesaTurno').value;
+  const condicion = document.getElementById('mesaCondicion').value;
   const anio       = parseInt(document.getElementById('mesaAnio').value);
   const fecha      = document.getElementById('mesaFecha').value;
   const hora        = document.getElementById('mesaHora').value;
@@ -464,7 +481,7 @@ async function guardarMesa() {
     const res  = await fetch(url, {
       method,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ id_materia: idMateria, turno, anio, fecha_mesa: fecha || null, hora_mesa: hora || null, aula: aula || null, id_docente: idDocente, activa, tribunal: tribunal || null }),
+      body: JSON.stringify({ id_materia: idMateria, turno, anio, fecha_mesa: fecha || null, hora_mesa: hora || null, aula: aula || null, id_docente: idDocente, activa, tribunal: tribunal || null, condicion }),
       signal: AbortSignal.timeout(8000)
     });
     const data = await res.json();

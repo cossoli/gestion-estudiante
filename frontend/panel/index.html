@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script src="/auth.js"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Mi panel — IFDC</title>
@@ -129,7 +130,7 @@
       <!-- Sección: Exámenes finales -->
       <div id="seccionFinales" class="card" style="display:none;border-top-left-radius:0;border-top-right-radius:0;border-top:none;margin-top:0">
         <h3 class="card-title" style="margin-bottom:6px">Exámenes finales</h3>
-        <p class="text-sm text-muted" style="margin-bottom:16px">Mesas abiertas para inscripción. Solo podés anotarte a materias que tenés aprobada la cursada.</p>
+        <p class="text-sm text-muted" style="margin-bottom:16px">Mesas abiertas para inscripción. Solo podés anotarte a materias que tenés aprobada la cursada, salvo en las mesas de examen libre.</p>
         <div id="mesasContenido"></div>
       </div>
 
@@ -179,6 +180,11 @@
 
 <script src="/app.js"></script>
 <script>
+function formatearFecha(f) {
+  if (!f) return '-';
+  const [year, month, day] = f.split('-').map(Number);
+  return new Date(year, month - 1, day).toLocaleDateString('es-AR');
+}
 const dni = localStorage.getItem('estudiante_dni');
 if (!dni) window.location.replace('/acceso/');
 
@@ -290,7 +296,7 @@ function renderTabs(porCarrera) {
     panel.id        = `tab-panel-${c.id_carrera}`;
 
     function inscripcionCerrada() {
-  const limite = new Date('2026-08-31T00:00:00');
+  const limite = new Date('2026-12-22T00:00:00');
   return new Date() >= limite;
 }
 
@@ -524,10 +530,10 @@ async function cargarMesas() {
         mesas.map(m => `
           <div style="background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius);padding:14px 18px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap">
             <div>
-              <div style="font-weight:700;font-size:14px">${esc(m.nombre_materia)}</div>
+              <div style="font-weight:700;font-size:14px">${esc(m.nombre_materia)}${m.condicion === 'libre' ? ' <span class="pill" style="background:#e3f0ff;color:#1a56a0;margin-left:6px">Examen libre</span>' : ''}</div>
               <div class="text-sm text-muted" style="margin-top:3px">
                 ${esc(m.nombre_carrera)} · ${turnoLabel[m.turno] || m.turno} ${esc(String(m.anio))}
-                ${m.fecha_mesa ? ' · ' + new Date(m.fecha_mesa).toLocaleDateString('es-AR') : ''}
+                ${m.fecha_mesa ? ' · ' + formatearFecha(m.fecha_mesa) : ''}
                 ${m.aula ? ' · 📍 ' + esc(m.aula) : ''}
               </div>
               ${m.docente_nombre ? `<div class="text-sm text-muted">👤 ${esc(m.docente_nombre)}</div>` : ''}
@@ -578,7 +584,7 @@ async function cargarMesas() {
               <td><strong>${esc(r.nombre_materia)}</strong></td>
               <td class="text-sm text-muted">${esc(r.nombre_carrera)}</td>
               <td class="text-sm">${turnoLabel[r.turno] || r.turno} ${esc(String(r.anio))}</td>
-              <td class="text-sm">${r.fecha_mesa ? new Date(r.fecha_mesa).toLocaleDateString('es-AR') : '—'}</td>
+              <td class="text-sm">${r.fecha_mesa ? formatearFecha(r.fecha_mesa) : '—'}</td>
               <td><strong style="font-size:16px">${r.nota_obtenida != null ? r.nota_obtenida : '—'}</strong></td>
               <td>${resPill[r.resultado] || '<span class="pill pill-pendiente">Sin resultado</span>'}</td>
             </tr>
@@ -685,7 +691,7 @@ async function cargarHistorial() {
               <td><strong>${esc(f.nombre_materia)}</strong></td>
               <td class="text-sm text-muted">${esc(f.nombre_carrera)}</td>
               <td class="text-sm">${turnoLabel[f.turno] || f.turno} ${esc(String(f.anio))}</td>
-              <td class="text-sm">${f.fecha_mesa ? new Date(f.fecha_mesa).toLocaleDateString('es-AR') : '—'}</td>
+              <td class="text-sm">${f.fecha_mesa ? formatearFecha(f.fecha_mesa) : '—'}</td>
               <td><strong style="font-size:16px">${f.nota_obtenida != null ? f.nota_obtenida : '—'}</strong></td>
               <td>${resPillFin[f.resultado] || '<span class="text-muted">—</span>'}</td>
             </tr>

@@ -1,5 +1,5 @@
 // ── CONFIGURACIÓN CENTRAL ──
-const API = 'http://consejoescolarvm2.ddns.net:8080';
+const API = 'https://svr2.pumpkinseed-broadnose.ts.net:8443';
 
 // ── UTILIDADES ──
 

@@ -1,7 +1,7 @@
 <?php
 header("Access-Control-Allow-Origin: *");
 header("Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS");
-header("Access-Control-Allow-Headers: Content-Type");
+header("Access-Control-Allow-Headers: Content-Type, Authorization");
 header("Content-Type: application/json; charset=UTF-8");
 
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') {
@@ -26,6 +26,29 @@ function respond($data, int $status = 200): void {
 function get_path(): string {
     $path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/';
     return rtrim($path, '/') ?: '/';
+}
+
+// ── Sesiones (token) ───────────────────────────────
+function crear_sesion(PDO $pdo, string $rol, ?string $dni = null): string {
+    $token = bin2hex(random_bytes(32));
+    $pdo->exec("DELETE FROM sesiones WHERE expira < NOW()");
+    $st = $pdo->prepare("INSERT INTO sesiones (token, rol, dni, expira) VALUES (?, ?, ?, NOW() + INTERVAL '8 hours')");
+    $st->execute([$token, $rol, $dni]);
+    return $token;
+}
+
+function sesion_actual(PDO $pdo): ?array {
+    $h = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if ($h === '' && function_exists('getallheaders')) {
+        foreach (getallheaders() as $k => $v) {
+            if (strtolower($k) === 'authorization') $h = $v;
+        }
+    }
+    if (!preg_match('/^Bearer\s+([a-f0-9]{64})$/i', trim($h), $m)) return null;
+    $st = $pdo->prepare("SELECT rol, dni FROM sesiones WHERE token = ? AND expira > NOW()");
+    $st->execute([strtolower($m[1])]);
+    $row = $st->fetch(PDO::FETCH_ASSOC);
+    return $row ?: null;
 }
 
 function assign_initial_subjects(PDO $pdo, int $studentId): void {
@@ -64,6 +87,49 @@ function assign_initial_subjects(PDO $pdo, int $studentId): void {
 
 try {
     $path = get_path();
+
+    // ── Control de acceso ──────────────────────────────
+    // AUTH_MODO: 'registro' (solo anota en el log) o 'bloquear' (rechaza)
+    $authModo = getenv('AUTH_MODO') ?: 'registro';
+    $metodo = $_SERVER['REQUEST_METHOD'];
+    $rutasPublicas = ['/health', '/carreras', '/carreras-inscripcion', '/materias', '/inscripcion',
+        '/login', '/docente/registro', '/docente/login', '/secretaria/login', '/tic/login', '/directivos/login'];
+    $rutasCompartidas = [
+        '/tic/materias-por-carrera' => ['tic', 'secretaria'],
+        '/docente/mesas/resultado'  => ['docente', 'secretaria'],
+    ];
+    if ($metodo !== 'OPTIONS' && !in_array($path, $rutasPublicas, true)) {
+        if (isset($rutasCompartidas[$path]))            { $rolesOk = $rutasCompartidas[$path]; }
+        elseif (strpos($path, '/secretaria/') === 0)    { $rolesOk = ['secretaria']; }
+        elseif (strpos($path, '/tic/') === 0)           { $rolesOk = ['tic']; }
+        elseif (strpos($path, '/directivos/') === 0)    { $rolesOk = ['directivos']; }
+        elseif (strpos($path, '/docente/') === 0)       { $rolesOk = ['docente']; }
+        elseif (strpos($path, '/alumno/') === 0 || $path === '/estudiante') { $rolesOk = ['estudiante']; }
+        else                                            { $rolesOk = null; }
+
+        $ses = sesion_actual($pdo);
+        $motivo = null;
+        if ($rolesOk === null) {
+            $motivo = 'sin regla';
+        } elseif (!$ses) {
+            $motivo = 'sin token';
+        } elseif (!in_array($ses['rol'], $rolesOk, true)) {
+            $motivo = 'rol incorrecto (' . $ses['rol'] . ')';
+        } elseif ($ses['rol'] === 'estudiante') {
+            $cuerpo = json_decode(file_get_contents('php://input') ?: '', true);
+            $dniPedido = $_GET['dni'] ?? (is_array($cuerpo) ? ($cuerpo['dni'] ?? null) : null);
+            if ($dniPedido !== null && (string)$dniPedido !== (string)$ses['dni']) {
+                $motivo = 'dni ajeno';
+            }
+        }
+        if ($motivo !== null) {
+            error_log("AUTH [$authModo] $metodo $path -> $motivo");
+            if ($authModo === 'bloquear' && $motivo !== 'sin regla') {
+                respond(['ok' => false, 'error' => 'No autorizado.', 'motivo' => $motivo],
+                        $motivo === 'sin token' ? 401 : 403);
+            }
+        }
+    }
 
     // ── Health check ──────────────────────────────────────────────────────────
     if ($path === '/health') {
@@ -108,7 +174,7 @@ try {
             respond(['ok' => false, 'error' => 'DNI o contraseña incorrectos.'], 401);
         }
 
-        respond(['ok' => true, 'dni' => $dni]);
+        respond(['ok' => true, 'dni' => $dni, 'token' => crear_sesion($pdo, 'estudiante', $dni)]);
     }
 
     // ── Perfil del estudiante por DNI ─────────────────────────────────────────
@@ -312,7 +378,7 @@ try {
         $data = json_input();
         $password = trim($data['password'] ?? '');
         if ($password === getenv('SECRETARIA_PASSWORD')) {
-            respond(['ok' => true]);
+            respond(['ok' => true, 'token' => crear_sesion($pdo, 'secretaria')]);
         }
         respond(['ok' => false, 'error' => 'Clave incorrecta.'], 401);
     }
@@ -404,7 +470,7 @@ try {
         $data = json_input();
         $password = trim($data['password'] ?? '');
         if ($password === getenv('TIC_PASSWORD')) {
-            respond(['ok' => true]);
+            respond(['ok' => true, 'token' => crear_sesion($pdo, 'tic')]);
         }
         respond(['ok' => false, 'error' => 'Clave incorrecta.'], 401);
     }
@@ -1020,49 +1086,6 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
                AND cu.anio_cursada = im.anio_lectivo
              WHERE im.id_materia = ? AND im.anio_lectivo = ?
               AND im.estado_secretaria = 'habilitado'
-              AND (cu.resultado IS NULL OR cu.resultado != 'aprobado')
-             ORDER BY e.apellido, e.nombre"
-        );
-        $stmtAlumnos->execute([$idMateria, $anio]);
-        $alumnos = $stmtAlumnos->fetchAll();
-
-        respond(['ok' => true, 'materia' => $materia, 'anio' => $anio, 'alumnos' => $alumnos]);
-    }
-
-    // ── Secretaria: listado de alumnos por materia (para actas de cursado) ─────
-    if ($path === '/secretaria/actas/alumnos' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-        $idMateria = (int) ($_GET['id_materia'] ?? 0);
-        $anio      = (int) ($_GET['anio'] ?? 0);
-        if ($idMateria === 0 || $anio === 0) {
-            respond(['ok' => false, 'error' => 'Faltan parametros (id_materia, anio).'], 400);
-        }
-
-        $stmtMateria = $pdo->prepare(
-            "SELECT m.nombre_materia, m.codigo_materia, m.formato, m.cuatrimestre,
-                    c.nombre_carrera
-             FROM materias m
-             JOIN carreras c ON c.id_carrera = m.id_carrera
-             WHERE m.id_materia = ?"
-        );
-        $stmtMateria->execute([$idMateria]);
-        $materia = $stmtMateria->fetch();
-        if (!$materia) {
-            respond(['ok' => false, 'error' => 'Materia no encontrada.'], 404);
-        }
-
-        $stmtAlumnos = $pdo->prepare(
-            "SELECT e.apellido, e.nombre, e.dni,
-                    im.estado_secretaria,
-                    cu.resultado AS resultado_cursada,
-                    to_char(cu.fecha_resultado, 'DD/MM/YYYY') AS fecha_resultado
-             FROM inscripciones_materias im
-             JOIN estudiantes e ON e.id_estudiante = im.id_estudiante
-             LEFT JOIN cursadas cu ON cu.id_estudiante = im.id_estudiante
-               AND cu.id_materia = im.id_materia
-               AND cu.anio_cursada = im.anio_lectivo
-             WHERE im.id_materia = ? AND im.anio_lectivo = ?
-              AND im.estado_secretaria = 'habilitado'
-              AND (cu.resultado IS NULL OR cu.resultado != 'aprobado')
              ORDER BY e.apellido, e.nombre"
         );
         $stmtAlumnos->execute([$idMateria, $anio]);
@@ -1088,9 +1111,16 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
 
     // ── Secretaría: mesas — listado ───────────────────────────────────────────
     if ($path === '/secretaria/mesas' && $_SERVER['REQUEST_METHOD'] === 'GET') {
+        $soloInscriptos = isset($_GET['solo_con_inscriptos']) && $_GET['solo_con_inscriptos'] == '1';
+
+        $having  = $soloInscriptos ? "HAVING COUNT(im.id_inscripcion) > 0" : "";
+        $orderBy = $soloInscriptos
+            ? "ORDER BY mf.fecha_mesa ASC NULLS LAST"
+            : "ORDER BY mf.anio DESC, mf.fecha_mesa DESC NULLS LAST";
+
         $stmt = $pdo->query(
             "SELECT mf.id_mesa, mf.id_materia, mf.id_docente, mf.anio, mf.turno,
-                    mf.fecha_mesa, mf.aula, mf.activa,
+                    mf.fecha_mesa, mf.aula, mf.activa, mf.condicion,
                     m.nombre_materia, m.id_carrera,
                     c.nombre_carrera,
                     d.apellido || ', ' || d.nombre AS docente_nombre,
@@ -1101,7 +1131,8 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
              LEFT JOIN docentes d ON d.id_docente = mf.id_docente
              LEFT JOIN inscripciones_mesas im ON im.id_mesa = mf.id_mesa
              GROUP BY mf.id_mesa, m.nombre_materia, m.id_carrera, c.nombre_carrera, d.apellido, d.nombre
-             ORDER BY mf.anio DESC, mf.fecha_mesa DESC NULLS LAST"
+             $having
+             $orderBy"
         );
         respond($stmt->fetchAll());
     }
@@ -1127,9 +1158,9 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
         }
 
         $pdo->prepare(
-            "INSERT INTO mesas_finales (id_materia, id_docente, anio, turno, fecha_mesa, hora_mesa, aula, activa, tribunal)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
-        )->execute([$idMateria, $idDocente, $anio, $turno, $fechaMesa, $horaMesa, $aula, $activa, $tribunal]);
+            "INSERT INTO mesas_finales (id_materia, id_docente, anio, turno, fecha_mesa, hora_mesa, aula, activa, tribunal, condicion)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
+        )->execute([$idMateria, $idDocente, $anio, $turno, $fechaMesa, $horaMesa, $aula, $activa, $tribunal, (($data['condicion'] ?? '') === 'libre' ? 'libre' : 'regular')]);
 
         respond(['ok' => true, 'message' => 'Mesa creada correctamente.']);
     }
@@ -1159,8 +1190,8 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
                 respond(['ok' => false, 'error' => 'Faltan campos obligatorios.'], 400);
             }
             $pdo->prepare(
-                "UPDATE mesas_finales SET id_materia=?, id_docente=?, anio=?, turno=?, fecha_mesa=?, hora_mesa=?, aula=?, activa=?, tribunal=? WHERE id_mesa=?"
-            )->execute([$idMateria, $idDocente, $anio, $turno, $fechaMesa, $horaMesa, $aula, $activa, $tribunal, $idMesa]);
+                "UPDATE mesas_finales SET id_materia=?, id_docente=?, anio=?, turno=?, fecha_mesa=?, hora_mesa=?, aula=?, activa=?, tribunal=?, condicion=COALESCE(?, condicion) WHERE id_mesa=?"
+            )->execute([$idMateria, $idDocente, $anio, $turno, $fechaMesa, $horaMesa, $aula, $activa, $tribunal, (isset($data['condicion']) ? ($data['condicion'] === 'libre' ? 'libre' : 'regular') : null), $idMesa]);
         }
         respond(['ok' => true]);
     }
@@ -1350,7 +1381,7 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
             respond(['ok' => false, 'error' => 'DNI o contraseña incorrectos.'], 401);
         }
 
-        respond(['ok' => true, 'docente' => [
+        respond(['ok' => true, 'token' => crear_sesion($pdo, 'docente', $dni), 'docente' => [
             'id_docente' => $docente['id_docente'],
             'apellido'   => $docente['apellido'],
             'nombre'     => $docente['nombre'],
@@ -1420,7 +1451,6 @@ if ($path === '/docente/cambiar-password' && $_SERVER['REQUEST_METHOD'] === 'POS
                AND cu.anio_cursada = im.anio_lectivo
              WHERE im.id_materia = ? AND im.anio_lectivo = ?
           AND im.estado_secretaria = 'habilitado'
-          AND (cu.resultado IS NULL OR cu.resultado != 'aprobado')
              ORDER BY e.apellido, e.nombre"
         );
         $stmt->execute([$idMateria, $anioLectivo]);
@@ -1694,7 +1724,7 @@ if ($path === '/tic/nuevas-materias' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         if (!$est) respond(['ok' => false, 'error' => 'Estudiante no encontrado.'], 404);
 
         $stmt = $pdo->prepare(
-            "SELECT mf.id_mesa, mf.turno, mf.anio, mf.fecha_mesa, mf.aula,
+            "SELECT mf.id_mesa, mf.turno, mf.anio, mf.fecha_mesa, mf.aula, mf.condicion,
                     m.nombre_materia, c.nombre_carrera,
                     COALESCE(d.apellido || ', ' || d.nombre, '') AS docente_nombre,
                     EXISTS(
@@ -1809,7 +1839,7 @@ if ($path === '/tic/nuevas-materias' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         $data     = json_input();
         $password = trim($data['password'] ?? '');
         if ($password === getenv('DIRECTIVOS_PASSWORD')) {
-            respond(['ok' => true]);
+            respond(['ok' => true, 'token' => crear_sesion($pdo, 'directivos')]);
         }
         respond(['ok' => false, 'error' => 'Clave incorrecta.'], 401);
     }

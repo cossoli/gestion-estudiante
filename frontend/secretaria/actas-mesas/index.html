@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script src="/auth.js"></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Actas de exámenes — Secretaría IFDC</title>
@@ -76,7 +77,7 @@
 
   function formatearFecha(f) {
     if (!f) return 'A confirmar';
-    return new Date(f).toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' });
+    const p = String(f).split('-'); const M=['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre']; return `${parseInt(p[2],10)} de ${M[parseInt(p[1],10)-1]} de ${p[0]}`;
   }
 
   async function cargarCarreras() {
@@ -170,8 +171,9 @@
       const tribunalCompleto = [docente, mesa.tribunal ? esc(mesa.tribunal) : null].filter(Boolean).join(' — ');
 
       const filas = alumnos.map(a => {
+        const nota = (a.nota_obtenida != null && a.nota_obtenida !== '') ? String(Math.round(parseFloat(a.nota_obtenida))) : '';
         const opciones = ['', '1','2','3','4','5','6','7','8','9','10'].map(n => {
-          const sel = String(a.nota_obtenida ?? '') === n ? 'selected' : '';
+          const sel = nota === n ? 'selected' : '';
           return `<option value="${n}" ${sel}>${n === '' ? '-' : n}</option>`;
         }).join('');
         const ausenteChecked = a.resultado === 'ausente' ? 'checked' : '';
@@ -182,7 +184,7 @@
             <td>
               <select class="nota-select" onchange="actualizarLetras(this)">${opciones}</select>
             </td>
-            <td class="letras-cell">${NOTA_LETRAS[String(a.nota_obtenida ?? '')] || ''}</td>
+            <td class="letras-cell">${NOTA_LETRAS[nota] || ''}</td>
             <td style="text-align:center"><input type="checkbox" class="ausente-check" ${ausenteChecked}></td>
           </tr>
         `;

@@ -23,3 +23,8 @@ desktop.ini
 *.bak
 *.bak_*
 *.bak.*
+
+# ── Backups y dumps ──────────────────────────────
+*.pre_libres
+*_backup_*.sql
+backup_*.sql

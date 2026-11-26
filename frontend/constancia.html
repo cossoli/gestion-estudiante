@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+  <script src="/auth.js"></script>
 <meta charset="UTF-8">
 <title>Constancia de inscripción</title>
 <style>
@@ -91,7 +92,7 @@
   <div id="contenido" class="estado">Cargando constancia...</div>
 
   <script>
-    const API = 'http://consejoescolarvm2.ddns.net:8080';
+    const API = 'https://svr2.pumpkinseed-broadnose.ts.net:8443';
     const TURNO_LABEL = { feb_mar: 'Febrero - Marzo', julio: 'Julio', septiembre: 'Septiembre', nov_dic: 'Noviembre - Diciembre' };
 
     function esc(s) {
@@ -100,7 +101,8 @@
 
     function formatearFecha(f) {
       if (!f) return 'A confirmar';
-      const d = new Date(f);
+      const [year, month, day] = f.split('-').map(Number);
+      const d = new Date(year, month - 1, day);
       return d.toLocaleDateString('es-AR', { day: '2-digit', month: 'long', year: 'numeric' });
     }
 

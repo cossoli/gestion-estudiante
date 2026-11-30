@@ -10,6 +10,12 @@ import DocenteView from '../views/docente/DocenteView.vue'
 import DocenteCursadasView from '../views/docente/DocenteCursadasView.vue'
 import DocenteFinalesView from '../views/docente/DocenteFinalesView.vue'
 import EstadisticasView from '../views/EstadisticasView.vue'
+import TicView from '../views/tic/TicView.vue'
+import TicIngresantesView from '../views/tic/TicIngresantesView.vue'
+import TicEstudiantesView from '../views/tic/TicEstudiantesView.vue'
+import TicMateriasView from '../views/tic/TicMateriasView.vue'
+import TicRecursosView from '../views/tic/TicRecursosView.vue'
+import TicCuentasView from '../views/tic/TicCuentasView.vue'
 import { usarRol } from '../api/cliente'
 import { PANELES } from '../api/paneles'
 
@@ -27,6 +33,19 @@ const routes = [
   { path: '/docente/finales', name: 'docente-finales', component: DocenteFinalesView, meta: { titulo: 'Exámenes finales', rol: 'docente' } },
   { path: '/directivos', name: 'directivos', component: DirectivosView, meta: { titulo: 'Panel', rol: 'directivos' } },
   { path: '/directivos/estadisticas', name: 'estadisticas', component: EstadisticasView, meta: { titulo: 'Estadísticas', rol: 'directivos' } },
+  {
+    // Panel TIC: pestañas como rutas hijas (el meta.rol del padre vale para todas)
+    path: '/tic', component: TicView, meta: { rol: 'tic' },
+    children: [
+      { path: '', redirect: { name: 'tic-ingresantes' } },
+      { path: 'ingresantes', name: 'tic-ingresantes', component: TicIngresantesView, meta: { titulo: 'Carga en plataforma' } },
+      { path: 'estudiantes', name: 'tic-estudiantes', component: TicEstudiantesView, meta: { titulo: 'Estudiantes' } },
+      { path: 'materias', name: 'tic-materias', component: TicMateriasView, meta: { titulo: 'Materias nuevas' } },
+      { path: 'inscriptos', name: 'tic-inscriptos', component: InscriptosView, meta: { titulo: 'Inscriptos por materia' } },
+      { path: 'recursos', name: 'tic-recursos', component: TicRecursosView, meta: { titulo: 'Recursos y reservas' } },
+      { path: 'cuentas', name: 'tic-cuentas', component: TicCuentasView, meta: { titulo: 'Contraseñas y backup' } },
+    ],
+  },
 ]
 
 const router = createRouter({

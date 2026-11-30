@@ -25,7 +25,7 @@ export function haySesion() {
   return !!token()
 }
 
-async function pedir(metodo, ruta, cuerpo) {
+async function pedir(metodo, ruta, cuerpo, { archivo = false, espera = 10000 } = {}) {
   const headers = { Accept: 'application/json' }
   const t = token()
   if (t) headers.Authorization = 'Bearer ' + t
@@ -37,13 +37,17 @@ async function pedir(metodo, ruta, cuerpo) {
       method: metodo,
       headers,
       body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(espera),
     })
   } catch {
     throw new ErrorApi(0, 'No se pudo conectar con el servidor.')
   }
 
   if (res.status === 204) return null
+  if (archivo && res.ok) {
+    const nombre = /filename="([^"]+)"/.exec(res.headers.get('Content-Disposition') || '')?.[1] || 'descarga'
+    return { blob: await res.blob(), nombre }
+  }
   const datos = await res.json().catch(() => null)
 
   if (res.ok) return datos
@@ -122,6 +126,25 @@ export const directivosApi = {
   docentes: (filtros) => api.get('/directivos/docentes?' + new URLSearchParams(filtros)),
   finales: (filtros) => api.get('/directivos/estadisticas/finales?' + new URLSearchParams(filtros)),
   cursadas: (filtros) => api.get('/directivos/estadisticas/cursadas?' + new URLSearchParams(filtros)),
+}
+
+export const ticApi = {
+  ingresantes: () => api.get('/tic/ingresantes'),
+  marcarCargado: (id, observaciones) => api.post('/tic/ingresantes/' + id + '/cargado', { observaciones }),
+  cambiarCuenta: (id, activo) => api.patch('/tic/estudiantes/' + id + '/cuenta', { activo }),
+  buscarEstudiantes: (filtros) => api.get('/tic/estudiantes?' + new URLSearchParams(filtros)),
+  crearEstudiante: (datos) => api.post('/tic/estudiantes', datos),
+  editarEstudiante: (id, datos) => api.put('/tic/estudiantes/' + id, datos),
+  materiasPendientes: () => api.get('/tic/materias-pendientes'),
+  materiaCargada: (id) => api.post('/tic/materias-pendientes/' + id + '/cargada'),
+  recursos: () => api.get('/tic/recursos'),
+  crearRecurso: (datos) => api.post('/tic/recursos', datos),
+  estadoRecurso: (id, estado) => api.patch('/tic/recursos/' + id, { estado }),
+  reservas: () => api.get('/tic/reservas'),
+  cancelarReserva: (id) => api.del('/tic/reservas/' + id),
+  resetPassword: (datos) => api.post('/tic/passwords', datos),
+  // pg_dump puede tardar: hasta 2 minutos
+  backup: (claveTic) => pedir('POST', '/tic/backup', { clave_tic: claveTic }, { archivo: true, espera: 120000 }),
 }
 
 export const catalogoApi = {

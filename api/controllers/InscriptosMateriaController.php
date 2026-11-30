@@ -18,7 +18,7 @@ class InscriptosMateriaController extends Controller
 {
     public function behaviors(): array
     {
-        return Comportamientos::api(['secretaria']);
+        return Comportamientos::api(['secretaria', 'tic']);
     }
 
     public function actionIndex(): array

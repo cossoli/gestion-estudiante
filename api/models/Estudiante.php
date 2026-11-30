@@ -41,9 +41,43 @@ class Estudiante extends ActiveRecord
         'rechazar' => ['rechazado_secretaria', 'rechazado', false],
     ];
 
+    public const ESCENARIO_ABM = 'abm';
+
     public static function tableName(): string
     {
         return 'estudiantes';
+    }
+
+    /** Validaciones del alta/edición que hace TIC */
+    public function rules(): array
+    {
+        return [
+            [['apellido', 'nombre', 'dni', 'correo', 'telefono', 'domicilio', 'localidad'], 'trim'],
+            [['apellido', 'nombre', 'dni', 'id_carrera'], 'required', 'on' => self::ESCENARIO_ABM, 'message' => 'Completá {attribute}.'],
+            [['apellido', 'nombre'], 'string', 'max' => 100],
+            ['dni', 'string', 'max' => 20],
+            ['dni', 'unique', 'message' => 'Ya existe un estudiante con ese DNI.'],
+            [['correo', 'telefono', 'fecha_nacimiento', 'domicilio', 'localidad', 'anio_cohorte'], 'default', 'value' => null],
+            ['correo', 'email', 'message' => 'El correo no es válido.'],
+            ['correo', 'unique', 'message' => 'Ese correo ya está registrado con otro estudiante.'],
+            ['fecha_nacimiento', 'date', 'format' => 'php:Y-m-d', 'message' => 'La fecha de nacimiento no es válida.'],
+            ['id_carrera', 'exist', 'targetClass' => Carrera::class, 'message' => 'La carrera no existe.'],
+            ['anio_actual', 'default', 'value' => 1],
+            ['anio_actual', 'integer', 'min' => 1, 'max' => 6],
+            ['anio_cohorte', 'integer', 'min' => 1990, 'max' => 2100],
+        ];
+    }
+
+    public function scenarios(): array
+    {
+        $campos = ['apellido', 'nombre', 'dni', 'correo', 'telefono', 'fecha_nacimiento', 'domicilio', 'localidad',
+                   'id_carrera', 'anio_actual', 'anio_cohorte'];
+        return [self::SCENARIO_DEFAULT => $campos, self::ESCENARIO_ABM => $campos];
+    }
+
+    public function attributeLabels(): array
+    {
+        return ['apellido' => 'el apellido', 'nombre' => 'el nombre', 'dni' => 'el DNI', 'id_carrera' => 'la carrera'];
     }
 
     public function fields(): array
@@ -64,6 +98,106 @@ class Estudiante extends ActiveRecord
     public function getRevision()
     {
         return $this->hasOne(RevisionSecretaria::class, ['id_estudiante' => 'id_estudiante']);
+    }
+
+    public function getUsuario()
+    {
+        return $this->hasOne(Usuario::class, ['id_usuario' => 'id_usuario']);
+    }
+
+    public function getCargaTic()
+    {
+        return $this->hasOne(CargaTic::class, ['id_estudiante' => 'id_estudiante']);
+    }
+
+    /**
+     * Alta hecha por TIC: crea la cuenta (contraseña inicial = DNI), el estudiante ya cargado en plataforma,
+     * su carrera y su registro de carga. Todo o nada.
+     */
+    public function crearPorTic(): bool
+    {
+        $this->scenario = self::ESCENARIO_ABM;
+        if (!$this->validate()) {
+            return false;
+        }
+        $email = $this->correo ?: $this->dni . '@ifdc.local';
+        if (Usuario::find()->where(['email' => $email])->exists()) {
+            $this->addError($this->correo ? 'correo' : 'dni', 'Ya hay una cuenta con ' . ($this->correo ? 'ese correo.' : 'ese DNI.'));
+            return false;
+        }
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $usuario = new Usuario([
+                'email' => $email,
+                'email_validado' => true,
+                'token_validacion' => bin2hex(random_bytes(16)),
+            ]);
+            $usuario->ponerPassword($this->dni);
+            $usuario->save(false);
+
+            $this->id_usuario = $usuario->id_usuario;
+            $this->estado_general = 'cargado_plataforma';
+            $this->save(false);
+            $this->guardarCarreraPrincipal();
+
+            $carga = new CargaTic([
+                'id_estudiante' => $this->id_estudiante, 'estado_tic' => 'cargado',
+                'fecha_carga_plataforma' => new Expression('CURRENT_TIMESTAMP'), 'usuario_tic' => 'Área TIC',
+            ]);
+            $carga->save(false);
+            $tx->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $tx->rollBack();
+            throw $e;
+        }
+    }
+
+    public function actualizarPorTic(array $datos): bool
+    {
+        $this->scenario = self::ESCENARIO_ABM;
+        $this->load($datos, '');
+        if (!$this->validate()) {
+            return false;
+        }
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $this->save(false);
+            $this->guardarCarreraPrincipal();
+            $tx->commit();
+            return true;
+        } catch (\Throwable $e) {
+            $tx->rollBack();
+            throw $e;
+        }
+    }
+
+    /** La carrera principal también queda en estudiante_carreras */
+    private function guardarCarreraPrincipal(): void
+    {
+        Yii::$app->db->createCommand()->upsert('estudiante_carreras', [
+            'id_estudiante' => $this->id_estudiante, 'id_carrera' => $this->id_carrera,
+            'anio_actual' => $this->anio_actual, 'anio_cohorte' => $this->anio_cohorte,
+        ], ['anio_actual' => $this->anio_actual, 'anio_cohorte' => $this->anio_cohorte])->execute();
+    }
+
+    /** TIC lo dio de alta en la plataforma institucional */
+    public function marcarCargado(?string $observaciones): void
+    {
+        $tx = Yii::$app->db->beginTransaction();
+        try {
+            $this->updateAttributes(['estado_general' => 'cargado_plataforma']);
+            $carga = $this->cargaTic ?? new CargaTic(['id_estudiante' => $this->id_estudiante]);
+            $carga->setAttributes([
+                'estado_tic' => 'cargado', 'fecha_carga_plataforma' => new Expression('CURRENT_TIMESTAMP'),
+                'observaciones_tic' => $observaciones ?: null, 'usuario_tic' => 'Área TIC',
+            ], false);
+            $carga->save(false);
+            $tx->commit();
+        } catch (\Throwable $e) {
+            $tx->rollBack();
+            throw $e;
+        }
     }
 
     public function getDocumentos()

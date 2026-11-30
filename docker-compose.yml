@@ -51,6 +51,7 @@ services:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
+      TIC_PASSWORD: ${TIC_PASSWORD}
     # Sin puertos publicados: se accede solo a través del nginx del frontend (/api/v2/)
     depends_on:
       db:

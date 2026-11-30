@@ -57,6 +57,11 @@ controla el rol de cada controlador.
 | GET    | /directivos/resumen           | alumnos activos por carrera y año, docentes por carrera (rol directivos) |
 | GET    | /directivos/alumnos, /directivos/docentes | buscadores (rol directivos) |
 | GET    | /directivos/estadisticas/finales, /cursadas | estadísticas con detalle por materia (rol directivos) |
+| GET    | /tic/ingresantes · POST /tic/ingresantes/{id}/cargado | cola de carga en plataforma (rol tic) |
+| GET/POST/PUT | /tic/estudiantes[/{id}] · PATCH /tic/estudiantes/{id}/cuenta | ABM de estudiantes y habilitar/deshabilitar cuenta (rol tic) |
+| GET    | /tic/materias-pendientes · POST /tic/materias-pendientes/{id}/cargada | materias habilitadas a mano sin cargar (rol tic) |
+| GET/POST/PATCH | /tic/recursos[/{id}] · GET/DELETE /tic/reservas[/{id}] | catálogo de recursos y reservas (rol tic) |
+| POST   | /tic/passwords, /tic/backup | reseteo de contraseñas y backup .sql (rol tic + clave de TIC) |
 | GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
 
 Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.

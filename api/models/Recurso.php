@@ -20,6 +20,19 @@ class Recurso extends ActiveRecord
         return 'recursos';
     }
 
+    public function rules(): array
+    {
+        return [
+            ['nombre', 'trim'],
+            ['nombre', 'required', 'message' => 'Escribí el nombre del recurso.'],
+            ['nombre', 'string', 'max' => 150],
+            ['cantidad', 'default', 'value' => 1],
+            ['cantidad', 'integer', 'min' => 1, 'tooSmall' => 'La cantidad debe ser al menos 1.'],
+            ['estado', 'default', 'value' => 'disponible'],
+            ['estado', 'in', 'range' => ['disponible', 'en_reparacion', 'baja'], 'message' => 'Estado inválido.'],
+        ];
+    }
+
     public static function reservables()
     {
         return static::find()->where(['activo' => true, 'estado' => 'disponible'])->orderBy('nombre');
@@ -27,6 +40,6 @@ class Recurso extends ActiveRecord
 
     public function fields(): array
     {
-        return ['id_recurso', 'nombre', 'cantidad', 'estado'];
+        return ['id_recurso', 'nombre', 'cantidad', 'estado', 'activo'];
     }
 }

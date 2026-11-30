@@ -39,6 +39,14 @@ controla el rol de cada controlador.
 | PUT    | /mesas/{id}/notas             | acta de examen: guarda todas las notas juntas (aprueba con 6) |
 | PATCH  | /inscripciones-mesa/{id}      | verificar condición o cargar resultado |
 | GET    | /actas-cursado?id_materia&anio | acta de cursado con docentes y resumen |
+| GET    | /ingresantes                  | inscripciones de estudiantes nuevos (con carreras y documentos) |
+| POST   | /ingresantes/{id}/revision    | aprobar / observar / rechazar (transacción; al aprobar pasa a la cola de TIC) |
+| GET    | /cursadas?anio=               | alumnos aceptados con sus materias del año y correlativas |
+| PATCH  | /inscripciones-materia/{id}   | verificar: apto / no_apto / pendiente |
+| PUT    | /inscripciones-materia/{id}/resultado | resultado de la cursada |
+| GET    | /inscriptos-por-materia?anio=&id_carrera= | totales por materia |
+| GET    | /inscriptos-por-materia/{id}?anio= | alumnos de una materia |
+| GET    | /secretaria/resumen           | contadores del panel |
 | GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
 
 Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.

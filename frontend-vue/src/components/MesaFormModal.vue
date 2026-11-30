@@ -155,5 +155,5 @@ async function guardar() {
 <style scoped>
 .error-campo { color: var(--bad, #c0392b); font-size: 12px; margin-top: 4px; display: block; }
 .check { display: flex; align-items: center; gap: 8px; font-size: 14px; cursor: pointer; }
-.check input { width: 18px; height: 18px; min-width: 0; flex: none; padding: 0; accent-color: #4caf1a; }
+.check input { width: 18px; height: 18px; min-width: 0; flex: none; padding: 0; appearance: auto; accent-color: #4caf1a; }
 </style>

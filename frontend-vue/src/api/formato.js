@@ -26,3 +26,16 @@ export const NOTA_EN_LETRAS = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'sei
 export const RESULTADO_CURSADA = {
   aprobado: 'Aprobado (regular)', promocion: 'Promoción', desaprobado: 'Desaprobado', ausente: 'Ausente', abandono: 'Abandono',
 }
+
+// Los PDFs de inscripción todavía los guarda y sirve el backend anterior
+export const URL_ARCHIVOS = import.meta.env.VITE_URL_ARCHIVOS || 'https://svr2.pumpkinseed-broadnose.ts.net:8443/'
+
+export const ESTADO_INSCRIPCION = {
+  pendiente_secretaria: { texto: 'Pendiente', clase: 'pill-pendiente' },
+  observado_secretaria: { texto: 'Observado', clase: 'pill-observado' },
+  aprobado_secretaria: { texto: 'Aprobado', clase: 'pill-aprobado' },
+  rechazado_secretaria: { texto: 'Rechazado', clase: 'pill-rechazado' },
+  cargado_plataforma: { texto: 'En plataforma', clase: 'pill-cargado' },
+  pendiente_validacion_email: { texto: 'Sin validar correo', clase: 'pill-pendiente' },
+  inactivo: { texto: 'Inactivo', clase: 'pill-rechazado' },
+}

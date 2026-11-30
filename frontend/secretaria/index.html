@@ -50,7 +50,7 @@
     <div id="statsRow" class="grid grid-2" style="gap:16px;margin-bottom:24px"></div>
 
     <div class="menu-grid">
-      <a class="menu-card" href="/secretaria/ingresantes/">
+      <a class="menu-card" href="/app/ingresantes">
         <div class="menu-card-icon green">📋</div>
         <h3>Ingresantes</h3>
         <p>Revisá y aprobá las inscripciones de los nuevos estudiantes. Verificá documentación y datos personales.</p>
@@ -59,7 +59,7 @@
           <span class="menu-card-arrow">→</span>
         </div>
       </a>
-      <a class="menu-card" href="/secretaria/cursadas/">
+      <a class="menu-card" href="/app/cursadas">
         <div class="menu-card-icon blue">📚</div>
         <h3>Alumnos cursando</h3>
         <p>Verificá inscripciones a materias. Controlá correlativas y habilitá o rechazá cursadas.</p>
@@ -91,7 +91,7 @@
           <span class="menu-card-arrow">&#8594;</span>
         </div>
       </a>
-      <a class="menu-card" href="/secretaria/inscriptos/">
+      <a class="menu-card" href="/app/inscriptos">
         <div class="menu-card-icon blue">&#128202;</div>
         <h3>Inscriptos por materia</h3>
         <p>Consultá inscriptos habilitados por profesorado y materia, con exportación a CSV.</p>
@@ -165,15 +165,12 @@ async function mostrarMenu() {
 
 async function cargarStats() {
   try {
-    const [r1, r2] = await Promise.all([
-      fetch(API + '/secretaria/inscriptos',        { signal: AbortSignal.timeout(6000) }),
-      fetch(API + '/secretaria/cursadas/pendientes', { signal: AbortSignal.timeout(6000) })
-    ]);
-    const ins  = await r1.json();
-    const curs = await r2.json();
-
-    const pendIng  = Array.isArray(ins)  ? ins.filter(e => e.estado_general === 'pendiente_secretaria').length : 0;
-    const pendCurs = Array.isArray(curs) ? curs.length : 0;
+    // Contadores desde la API nueva (Yii2)
+    const res = await fetch('/api/v2/secretaria/resumen', { signal: AbortSignal.timeout(6000) });
+    if (!res.ok) return;
+    const resumen  = await res.json();
+    const pendIng  = resumen.ingresantes_pendientes || 0;
+    const pendCurs = resumen.cursadas_pendientes || 0;
 
     if (pendIng > 0) {
       const b = document.getElementById('badgePendientes');

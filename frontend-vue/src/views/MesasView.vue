@@ -150,5 +150,5 @@ function avisar(texto) {
 .hero { display: flex; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; gap: 12px; }
 .mesa-grid { display: grid; gap: 12px; }
 .check { display: flex; align-items: center; gap: 6px; white-space: nowrap; cursor: pointer; }
-.check input { width: 20px; height: 20px; min-width: 0; flex: none; padding: 0; accent-color: #4caf1a; }
+.check input { width: 20px; height: 20px; min-width: 0; flex: none; padding: 0; appearance: auto; accent-color: #4caf1a; }
 </style>

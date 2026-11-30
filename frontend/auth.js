@@ -16,7 +16,9 @@
 
   function esApi(u) {
     return API_HOSTS.indexOf(u.host) !== -1 ||
-           (u.hostname === location.hostname && u.port === '8080');
+           (u.hostname === location.hostname && u.port === '8080') ||
+           // API nueva (Yii2), servida por el mismo nginx del sitio
+           (u.origin === location.origin && u.pathname.indexOf('/api/v2/') === 0);
   }
   function rolDePagina() {
     return PAGINA_ROL[location.pathname.split('/')[1] || ''] || null;

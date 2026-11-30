@@ -82,6 +82,19 @@ export const actasApi = {
   cursado: (idMateria, anio) => api.get('/actas-cursado?' + new URLSearchParams({ id_materia: idMateria, anio })),
 }
 
+export const secretariaApi = {
+  resumen: () => api.get('/secretaria/resumen'),
+  ingresantes: () => api.get('/ingresantes'),
+  revisar: (id, accion, observaciones) => api.post('/ingresantes/' + id + '/revision', { accion, observaciones }),
+  cursadas: (anio) => api.get('/cursadas?anio=' + anio),
+  verificarCursada: (idInsc, estado, observaciones) =>
+    api.patch('/inscripciones-materia/' + idInsc, { estado, observaciones }),
+  resultadoCursada: (idInsc, resultado) => api.put('/inscripciones-materia/' + idInsc + '/resultado', { resultado }),
+  inscriptosPorMateria: (anio, idCarrera) =>
+    api.get('/inscriptos-por-materia?' + new URLSearchParams({ anio, ...(idCarrera ? { id_carrera: idCarrera } : {}) })),
+  alumnosDeMateria: (idMateria, anio) => api.get('/inscriptos-por-materia/' + idMateria + '?anio=' + anio),
+}
+
 export const catalogoApi = {
   carreras: () => api.get('/carreras'),
   materias: (idCarrera) => api.get('/carreras/' + idCarrera + '/materias'),

@@ -3,7 +3,9 @@
 Pantallas nuevas hechas con **Vue 3 + Vite**. Se compilan a `frontend/app/` y las sirve el mismo nginx del
 frontend en `https://.../app/...`. Hablan con la API Yii2 en `/api/v2/`.
 
-Panel de Secretaría completo: **Ingresantes** (`/app/ingresantes`), **Alumnos cursando** (`/app/cursadas`), **Mesas de examen** (`/app/mesas`), **Actas de exámenes** (`/app/actas-examen`), **Actas de cursado** (`/app/actas-cursado`) e **Inscriptos por materia** (`/app/inscriptos`). Panel de Directivos: **/app/directivos** y **/app/directivos/estadisticas** (el login sigue en `/directivos/`). Las direcciones viejas redirigen a estas.
+Panel de Secretaría completo: **Ingresantes** (`/app/ingresantes`), **Alumnos cursando** (`/app/cursadas`), **Mesas de examen** (`/app/mesas`), **Actas de exámenes** (`/app/actas-examen`), **Actas de cursado** (`/app/actas-cursado`) e **Inscriptos por materia** (`/app/inscriptos`). Panel Docente: **/app/docente**, **/app/docente/cursadas** y **/app/docente/finales** (login y registro siguen en `/docente/`).
+
+Panel de Directivos: **/app/directivos** y **/app/directivos/estadisticas** (el login sigue en `/directivos/`). Las direcciones viejas redirigen a estas.
 
 Cada ruta indica su panel en `meta.rol` (router/index.js); el cliente usa el token de ese rol.
 

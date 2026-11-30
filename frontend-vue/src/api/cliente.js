@@ -100,6 +100,22 @@ export const secretariaApi = {
   alumnosDeMateria: (idMateria, anio) => api.get('/inscriptos-por-materia/' + idMateria + '?anio=' + anio),
 }
 
+export const docenteApi = {
+  yo: () => api.get('/docente/yo'),
+  agregarMateria: (idMateria) => api.post('/docente/materias', { id_materia: idMateria }),
+  quitarMateria: (idMateria) => api.del('/docente/materias/' + idMateria),
+  cambiarPassword: (actual, nueva) => api.put('/docente/password', { actual, nueva }),
+  cursadas: (idMateria, anio) => api.get('/docente/cursadas?' + new URLSearchParams({ id_materia: idMateria, anio })),
+  resultadoCursada: (idInsc, resultado) => api.put('/docente/cursadas/' + idInsc, { resultado }),
+  mesas: () => api.get('/docente/mesas'),
+  inscriptosMesa: (idMesa) => api.get('/docente/mesas/' + idMesa + '/inscriptos'),
+  notaFinal: (idInsc, resultado, nota) => api.put('/docente/inscripciones-mesa/' + idInsc, { resultado, nota_obtenida: nota }),
+  recursos: () => api.get('/docente/recursos'),
+  reservas: () => api.get('/docente/reservas'),
+  reservar: (datos) => api.post('/docente/reservas', datos),
+  cancelarReserva: (id) => api.del('/docente/reservas/' + id),
+}
+
 export const directivosApi = {
   resumen: () => api.get('/directivos/resumen'),
   alumnos: (filtros) => api.get('/directivos/alumnos?' + new URLSearchParams(filtros)),

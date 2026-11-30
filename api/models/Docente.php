@@ -33,4 +33,36 @@ class Docente extends ActiveRecord
     {
         return $this->apellido . ', ' . $this->nombre;
     }
+
+    /** El docente de la sesión actual (el token guarda su DNI) */
+    public static function deSesion(Sesion $sesion): ?self
+    {
+        return $sesion->rol === 'docente' && $sesion->dni
+            ? static::findOne(['dni' => $sesion->dni, 'activo' => true])
+            : null;
+    }
+
+    public function getMaterias()
+    {
+        return $this->hasMany(Materia::class, ['id_materia' => 'id_materia'])
+            ->viaTable('docente_materias', ['id_docente' => 'id_docente']);
+    }
+
+    public function tieneMateria(int $idMateria): bool
+    {
+        return (new \yii\db\Query())->from('docente_materias')
+            ->where(['id_docente' => $this->id_docente, 'id_materia' => $idMateria])->exists();
+    }
+
+    public function cambiarPassword(string $actual, string $nueva): ?string
+    {
+        if (!password_verify($actual, $this->password_hash)) {
+            return 'La contraseña actual no es correcta.';
+        }
+        if (mb_strlen($nueva) < 6) {
+            return 'La contraseña nueva debe tener al menos 6 caracteres.';
+        }
+        $this->updateAttributes(['password_hash' => password_hash($nueva, PASSWORD_DEFAULT)]);
+        return null;
+    }
 }

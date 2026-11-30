@@ -47,6 +47,13 @@ controla el rol de cada controlador.
 | GET    | /inscriptos-por-materia?anio=&id_carrera= | totales por materia |
 | GET    | /inscriptos-por-materia/{id}?anio= | alumnos de una materia |
 | GET    | /secretaria/resumen           | contadores del panel |
+| GET    | /docente/yo                   | datos y materias del docente de la sesión (rol docente) |
+| POST/DELETE | /docente/materias[/{id}] | sumar / quitar una materia propia |
+| PUT    | /docente/password             | cambiar la contraseña |
+| GET/PUT | /docente/cursadas[/{id}]     | alumnos de una materia propia / resultado de la cursada |
+| GET    | /docente/mesas[/{id}/inscriptos] | mesas propias e inscriptos |
+| PUT    | /docente/inscripciones-mesa/{id} | nota de final (solo alumnos aptos) |
+| GET/POST/DELETE | /docente/recursos, /docente/reservas[/{id}] | recursos y reservas (validaciones en el modelo Reserva) |
 | GET    | /directivos/resumen           | alumnos activos por carrera y año, docentes por carrera (rol directivos) |
 | GET    | /directivos/alumnos, /directivos/docentes | buscadores (rol directivos) |
 | GET    | /directivos/estadisticas/finales, /cursadas | estadísticas con detalle por materia (rol directivos) |

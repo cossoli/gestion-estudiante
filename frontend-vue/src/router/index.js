@@ -6,6 +6,9 @@ import IngresantesView from '../views/IngresantesView.vue'
 import CursadasView from '../views/CursadasView.vue'
 import InscriptosView from '../views/InscriptosView.vue'
 import DirectivosView from '../views/DirectivosView.vue'
+import DocenteView from '../views/docente/DocenteView.vue'
+import DocenteCursadasView from '../views/docente/DocenteCursadasView.vue'
+import DocenteFinalesView from '../views/docente/DocenteFinalesView.vue'
 import EstadisticasView from '../views/EstadisticasView.vue'
 import { usarRol } from '../api/cliente'
 import { PANELES } from '../api/paneles'
@@ -19,6 +22,9 @@ const routes = [
   { path: '/ingresantes', name: 'ingresantes', component: IngresantesView, meta: { titulo: 'Ingresantes', rol: 'secretaria' } },
   { path: '/cursadas', name: 'cursadas', component: CursadasView, meta: { titulo: 'Alumnos cursando', rol: 'secretaria' } },
   { path: '/inscriptos', name: 'inscriptos', component: InscriptosView, meta: { titulo: 'Inscriptos por materia', rol: 'secretaria' } },
+  { path: '/docente', name: 'docente', component: DocenteView, meta: { titulo: 'Mi panel', rol: 'docente' } },
+  { path: '/docente/cursadas', name: 'docente-cursadas', component: DocenteCursadasView, meta: { titulo: 'Cursadas', rol: 'docente' } },
+  { path: '/docente/finales', name: 'docente-finales', component: DocenteFinalesView, meta: { titulo: 'Exámenes finales', rol: 'docente' } },
   { path: '/directivos', name: 'directivos', component: DirectivosView, meta: { titulo: 'Panel', rol: 'directivos' } },
   { path: '/directivos/estadisticas', name: 'estadisticas', component: EstadisticasView, meta: { titulo: 'Estadísticas', rol: 'directivos' } },
 ]

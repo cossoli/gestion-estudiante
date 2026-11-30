@@ -492,6 +492,11 @@ function cambiarSeccion(seccion) {
   if (seccion === 'historial') cargarHistorial();
 }
 
+// Vuelve a abrir el comprobante de inscripción (para imprimir o guardar como PDF)
+function verComprobante(idMesa) {
+  window.open('../constancia.html?dni=' + encodeURIComponent(dni) + '&id_mesa=' + idMesa, '_blank');
+}
+
 async function cargarMesas() {
   const cont = document.getElementById('mesasContenido');
   cont.innerHTML = '<div class="text-sm text-muted" style="padding:12px">Cargando...</div>';
@@ -541,8 +546,12 @@ async function cargarMesas() {
             </div>
             <div style="flex-shrink:0">
               ${m.inscripto
-                ? '<span class="pill pill-aprobado">✓ Inscripto</span>' +
-                  (m.activa ? '' : '<div class="text-sm text-muted" style="margin-top:4px;text-align:right">Inscripción cerrada</div>')
+                ? `<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px">
+                     <span class="pill pill-aprobado">✓ Inscripto</span>
+                     ${m.activa ? '' : '<span class="text-sm text-muted">Inscripción cerrada</span>'}
+                     <button class="btn btn-secondary" style="padding:5px 12px;font-size:12px"
+                       onclick="verComprobante(${m.id_mesa})">📄 Comprobante</button>
+                   </div>`
                 : `<button class="btn btn-primary" style="padding:7px 16px;font-size:13px"
                     onclick="anotarseAMesa(${m.id_mesa}, '${esc(m.nombre_materia)}')">
                     Anotarme

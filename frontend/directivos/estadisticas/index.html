@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <script src="/auth.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Estadísticas — Directivos</title>
+  <link rel="stylesheet" href="/styles.css">
+  <style>
+    .est-wrap{max-width:1200px;margin:24px auto;padding:0 16px;font-family:Roboto,Arial,sans-serif}
+    .est-head{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px}
+    .est-head h1{color:#1B2E10;margin:0;font-size:26px}
+    .est-tabs{display:flex;gap:8px;margin:18px 0 0}
+    .est-tab{padding:10px 18px;border:none;border-radius:8px 8px 0 0;background:#dfe9d8;color:#1B2E10;cursor:pointer;font-size:15px;font-weight:500}
+    .est-tab.activa{background:#1B2E10;color:#fff}
+    .est-seccion{display:none;border-top:4px solid #1B2E10;padding-top:6px}
+    .est-seccion.activa{display:block}
+    .est-filtros{display:flex;gap:12px;flex-wrap:wrap;margin:14px 0;align-items:flex-end}
+    .est-filtros label{display:flex;flex-direction:column;font-size:14px;color:#1B2E10;gap:4px}
+    .est-filtros select{padding:6px 8px;min-width:140px}
+    .est-btn{background:#4CAF1A;color:#fff;border:none;padding:8px 14px;border-radius:6px;cursor:pointer;text-decoration:none;font-size:14px}
+    .est-btn.sec{background:#1B2E10}
+    .est-resumen{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:14px 0}
+    .est-card{background:#fff;border-left:5px solid #4CAF1A;padding:12px 14px;border-radius:6px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+    .est-card .n{font-size:28px;font-weight:700;color:#1B2E10}
+    .est-card .t{font-size:13px;color:#555}
+    .est-card.alerta{border-left-color:#F5A623}
+    table.est{width:100%;border-collapse:collapse;background:#fff;font-size:14px}
+    table.est th,table.est td{padding:8px;border-bottom:1px solid #ddd;text-align:right}
+    table.est th:nth-child(-n+2),table.est td:nth-child(-n+2){text-align:left}
+    table.est thead th{background:#1B2E10;color:#fff}
+    table.est tfoot td{font-weight:700;background:#eef6e8}
+    .alto{color:#c0392b;font-weight:700}
+    .nota{font-size:13px;color:#666;margin-top:10px}
+    @media print{.no-print{display:none} .est-seccion{display:none!important} .est-seccion.activa{display:block!important} .est-card{box-shadow:none;border:1px solid #ccc}}
+  </style>
+</head>
+<body>
+<div class="est-wrap">
+  <div class="est-head">
+    <h1>Estadísticas</h1>
+    <a class="est-btn sec no-print" href="/directivos/">← Volver a Directivos</a>
+  </div>
+  <div id="aviso" class="nota"></div>
+
+  <div class="est-tabs no-print">
+    <button class="est-tab activa" data-sec="secFinales">Mesas finales</button>
+    <button class="est-tab" data-sec="secCursadas">Cursadas</button>
+  </div>
+
+  <!-- ── Finales ── -->
+  <section id="secFinales" class="est-seccion activa">
+    <div class="est-filtros no-print">
+      <label>Año de inscripción <select id="fAnio"><option value="">Todos</option></select></label>
+      <label>Turno <select id="fTurno"><option value="">Todos</option></select></label>
+      <button class="est-btn" id="fCsv">Exportar CSV</button>
+      <button class="est-btn sec" onclick="window.print()">Imprimir / PDF</button>
+    </div>
+    <div class="est-resumen" id="fResumen"></div>
+    <table class="est">
+      <thead><tr><th>Turno</th><th>Carrera</th><th>Anotados</th><th>Presentes</th><th>Aprobados</th>
+        <th>Desaprobados</th><th>Ausentes</th><th>Sin cargar</th><th>% ausentes</th><th>% aprob. s/ presentes</th></tr></thead>
+      <tbody id="fCuerpo"><tr><td colspan="10">Cargando…</td></tr></tbody>
+      <tfoot id="fPie"></tfoot>
+    </table>
+    <p class="nota"><b>% ausentes:</b> sobre las inscripciones con resultado cargado.
+      <b>% aprobados:</b> sobre los que se presentaron.
+      <b>Sin cargar:</b> mesas que todavía no se tomaron o actas incompletas.</p>
+  </section>
+
+  <!-- ── Cursadas ── -->
+  <section id="secCursadas" class="est-seccion">
+    <div class="est-filtros no-print">
+      <label>Año lectivo <select id="cAnio"><option value="">Todos</option></select></label>
+      <button class="est-btn" id="cCsv">Exportar CSV</button>
+      <button class="est-btn sec" onclick="window.print()">Imprimir / PDF</button>
+    </div>
+    <div class="est-resumen" id="cResumen"></div>
+    <table class="est">
+      <thead><tr><th>Año</th><th>Carrera</th><th>Inscriptos</th><th>Aprobaron (regular)</th><th>Promocionaron</th>
+        <th>Desaprobaron</th><th>Abandonaron</th><th>Ausentes</th><th>Sin resultado</th><th>% no terminan</th><th>% aprueban</th></tr></thead>
+      <tbody id="cCuerpo"><tr><td colspan="11">Cargando…</td></tr></tbody>
+      <tfoot id="cPie"></tfoot>
+    </table>
+    <p class="nota"><b>Inscriptos:</b> inscripciones a materias habilitadas por secretaría.
+      <b>Sin resultado:</b> cursadas en curso o sin cargar.
+      <b>% no terminan:</b> abandonos + ausentes, sobre las cursadas con resultado.
+      <b>% aprueban:</b> aprobados + promocionados, sobre las cursadas con resultado.
+      Un año con resultados y 0 inscriptos corresponde a historial cargado sin inscripción.</p>
+  </section>
+</div>
+
+<script>
+const API = 'https://svr2.pumpkinseed-broadnose.ts.net:8443';
+const $ = id => document.getElementById(id);
+const N = v => Number(v) || 0;
+const pct = (a, b) => b > 0 ? Math.round(a * 100 / b) + ' %' : '—';
+const etiquetaTurno = t => t ? t.replace('_', '-').replace(/^./, c => c.toUpperCase()) : '';
+const card = (txt, n, alerta) => `<div class="est-card ${alerta ? 'alerta' : ''}"><div class="n">${n}</div><div class="t">${txt}</div></div>`;
+
+function llenarSelect(sel, valores, actual, fmt) {
+  sel.innerHTML = '<option value="">Todos</option>' + valores.map(v => `<option value="${v}">${fmt(v)}</option>`).join('');
+  sel.value = actual;
+}
+function descargarCsv(nombre, cab, filas) {
+  const txt = [cab.join(';')].concat(filas.map(r => r.join(';'))).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + txt], { type: 'text/csv;charset=utf-8' }));
+  a.download = nombre;
+  a.click();
+}
+async function pedir(ruta, params) {
+  const res = await fetch(API + ruta + '?' + new URLSearchParams(params).toString());
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Error del servidor');
+  return data;
+}
+
+// ── Finales ──
+let fFilas = [];
+async function cargarFinales() {
+  const p = {};
+  const anio = $('fAnio').value, turno = $('fTurno').value;
+  if (anio) p.anio = anio;
+  if (turno) p.turno = turno;
+  $('fCuerpo').innerHTML = '<tr><td colspan="10">Cargando…</td></tr>';
+  try {
+    const d = await pedir('/directivos/estadisticas-finales', p);
+    llenarSelect($('fAnio'), d.anios, anio, x => x);
+    llenarSelect($('fTurno'), d.turnos, turno, etiquetaTurno);
+    fFilas = d.filas;
+    dibujarFinales();
+  } catch (e) {
+    $('fCuerpo').innerHTML = `<tr><td colspan="10">No se pudieron cargar los datos (${e.message}).</td></tr>`;
+    $('fResumen').innerHTML = ''; $('fPie').innerHTML = '';
+  }
+}
+function dibujarFinales() {
+  if (!fFilas.length) {
+    $('fCuerpo').innerHTML = '<tr><td colspan="10">No hay inscripciones para este filtro.</td></tr>';
+    $('fResumen').innerHTML = ''; $('fPie').innerHTML = ''; return;
+  }
+  const t = { anotados: 0, presentes: 0, aprobados: 0, desaprobados: 0, ausentes: 0, sin_cargar: 0 };
+  $('fCuerpo').innerHTML = fFilas.map(f => {
+    for (const k in t) t[k] += N(f[k]);
+    const cargados = N(f.presentes) + N(f.ausentes);
+    const alto = cargados > 0 && N(f.ausentes) * 2 > cargados;
+    return `<tr><td>${etiquetaTurno(f.turno)} ${f.anio}</td><td>${f.carrera}</td><td>${f.anotados}</td>
+      <td>${f.presentes}</td><td>${f.aprobados}</td><td>${f.desaprobados}</td><td>${f.ausentes}</td><td>${f.sin_cargar}</td>
+      <td class="${alto ? 'alto' : ''}">${pct(N(f.ausentes), cargados)}</td><td>${pct(N(f.aprobados), N(f.presentes))}</td></tr>`;
+  }).join('');
+  const cT = t.presentes + t.ausentes;
+  $('fPie').innerHTML = `<tr><td colspan="2">Total</td><td>${t.anotados}</td><td>${t.presentes}</td><td>${t.aprobados}</td>
+    <td>${t.desaprobados}</td><td>${t.ausentes}</td><td>${t.sin_cargar}</td><td>${pct(t.ausentes, cT)}</td><td>${pct(t.aprobados, t.presentes)}</td></tr>`;
+  $('fResumen').innerHTML = card('Se anotaron', t.anotados) + card('Se presentaron', t.presentes) +
+    card('Aprobaron', t.aprobados) + card('Desaprobaron', t.desaprobados) +
+    card('No se presentaron', t.ausentes, true) + card('Sin resultado cargado', t.sin_cargar);
+}
+$('fCsv').onclick = () => fFilas.length && descargarCsv('estadisticas_finales.csv',
+  ['Año', 'Turno', 'Carrera', 'Anotados', 'Presentes', 'Aprobados', 'Desaprobados', 'Ausentes', 'Sin cargar'],
+  fFilas.map(f => [f.anio, etiquetaTurno(f.turno), f.carrera, f.anotados, f.presentes, f.aprobados, f.desaprobados, f.ausentes, f.sin_cargar]));
+$('fAnio').onchange = cargarFinales;
+$('fTurno').onchange = cargarFinales;
+
+// ── Cursadas ──
+let cFilas = [];
+async function cargarCursadas() {
+  const anio = $('cAnio').value;
+  $('cCuerpo').innerHTML = '<tr><td colspan="11">Cargando…</td></tr>';
+  try {
+    const d = await pedir('/directivos/estadisticas-cursadas', anio ? { anio } : {});
+    llenarSelect($('cAnio'), d.anios, anio, x => x);
+    cFilas = d.filas.map(f => {
+      const cerradas = N(f.aprobados) + N(f.promocionados) + N(f.desaprobados) + N(f.abandonos) + N(f.ausentes);
+      return Object.assign({}, f, { cerradas, sin_resultado: Math.max(0, N(f.inscriptos) - cerradas) });
+    });
+    dibujarCursadas();
+  } catch (e) {
+    $('cCuerpo').innerHTML = `<tr><td colspan="11">No se pudieron cargar los datos (${e.message}).</td></tr>`;
+    $('cResumen').innerHTML = ''; $('cPie').innerHTML = '';
+  }
+}
+function dibujarCursadas() {
+  if (!cFilas.length) {
+    $('cCuerpo').innerHTML = '<tr><td colspan="11">No hay datos para este filtro.</td></tr>';
+    $('cResumen').innerHTML = ''; $('cPie').innerHTML = ''; return;
+  }
+  const t = { inscriptos: 0, aprobados: 0, promocionados: 0, desaprobados: 0, abandonos: 0, ausentes: 0, sin_resultado: 0, cerradas: 0 };
+  $('cCuerpo').innerHTML = cFilas.map(f => {
+    for (const k in t) t[k] += N(f[k]);
+    const noTerm = N(f.abandonos) + N(f.ausentes);
+    const alto = f.cerradas > 0 && noTerm * 5 >= f.cerradas;
+    return `<tr><td>${f.anio}</td><td>${f.carrera}</td><td>${f.inscriptos}</td><td>${f.aprobados}</td>
+      <td>${f.promocionados}</td><td>${f.desaprobados}</td><td>${f.abandonos}</td><td>${f.ausentes}</td><td>${f.sin_resultado}</td>
+      <td class="${alto ? 'alto' : ''}">${pct(noTerm, f.cerradas)}</td><td>${pct(N(f.aprobados) + N(f.promocionados), f.cerradas)}</td></tr>`;
+  }).join('');
+  $('cPie').innerHTML = `<tr><td colspan="2">Total</td><td>${t.inscriptos}</td><td>${t.aprobados}</td><td>${t.promocionados}</td>
+    <td>${t.desaprobados}</td><td>${t.abandonos}</td><td>${t.ausentes}</td><td>${t.sin_resultado}</td>
+    <td>${pct(t.abandonos + t.ausentes, t.cerradas)}</td><td>${pct(t.aprobados + t.promocionados, t.cerradas)}</td></tr>`;
+  $('cResumen').innerHTML = card('Inscriptos', t.inscriptos) + card('Aprobaron (regular)', t.aprobados) +
+    card('Promocionaron', t.promocionados) + card('Desaprobaron', t.desaprobados) +
+    card('Abandonaron', t.abandonos, true) + card('Ausentes', t.ausentes, true) + card('Sin resultado', t.sin_resultado);
+}
+$('cCsv').onclick = () => cFilas.length && descargarCsv('estadisticas_cursadas.csv',
+  ['Año', 'Carrera', 'Inscriptos', 'Aprobaron', 'Promocionaron', 'Desaprobaron', 'Abandonaron', 'Ausentes', 'Sin resultado'],
+  cFilas.map(f => [f.anio, f.carrera, f.inscriptos, f.aprobados, f.promocionados, f.desaprobados, f.abandonos, f.ausentes, f.sin_resultado]));
+$('cAnio').onchange = cargarCursadas;
+
+// ── Pestañas ──
+document.querySelectorAll('.est-tab').forEach(b => b.onclick = () => {
+  document.querySelectorAll('.est-tab').forEach(x => x.classList.toggle('activa', x === b));
+  document.querySelectorAll('.est-seccion').forEach(s => s.classList.toggle('activa', s.id === b.dataset.sec));
+});
+
+if (!(window.ifdcToken && ifdcToken('directivos'))) {
+  $('aviso').innerHTML = 'Si no ves datos, volvé a <a href="/directivos/">Directivos</a> e iniciá sesión.';
+}
+cargarFinales();
+cargarCursadas();
+</script>
+</body>
+</html>

@@ -56,3 +56,23 @@
     });
   };
 })();
+
+// Sesiones viejas (de antes del token): forzar un nuevo login
+(function () {
+  try {
+    var seg = location.pathname.split('/')[1] || '';
+    if ((seg === 'panel' || seg === 'constancia.html') &&
+        localStorage.getItem('estudiante_dni') &&
+        !localStorage.getItem('ifdc_token_estudiante')) {
+      localStorage.removeItem('estudiante_dni');
+      location.replace('/acceso/');
+    }
+    if (seg === 'docente' &&
+        localStorage.getItem('docente_auth') &&
+        !localStorage.getItem('ifdc_token_docente')) {
+      localStorage.removeItem('docente_auth');
+      localStorage.removeItem('docente_data');
+      location.replace('/docente/');
+    }
+  } catch (e) {}
+})();

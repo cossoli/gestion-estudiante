@@ -1,0 +1,69 @@
+<?php
+$params = require __DIR__ . '/params.php';
+$db = require __DIR__ . '/db.php';
+
+$config = [
+    'id' => 'sysifdc-api',
+    'name' => 'API sysifdc',
+    'basePath' => dirname(__DIR__),
+    'language' => 'es-AR',
+    'timeZone' => 'America/Argentina/Buenos_Aires',
+    'bootstrap' => ['log'],
+    'components' => [
+        'request' => [
+            'enableCookieValidation' => false,
+            'enableCsrfValidation' => false,
+            'parsers' => ['application/json' => 'yii\web\JsonParser'],
+        ],
+        'response' => [
+            'format' => yii\web\Response::FORMAT_JSON,
+            'charset' => 'UTF-8',
+        ],
+        'user' => [
+            // La identidad es la sesión (token) que crean los logins del backend actual
+            'identityClass' => 'app\models\Sesion',
+            'enableSession' => false,
+            'loginUrl' => null,
+        ],
+        'errorHandler' => [
+            'class' => 'yii\web\ErrorHandler',
+        ],
+        'log' => [
+            'traceLevel' => YII_DEBUG ? 3 : 0,
+            'targets' => [
+                ['class' => 'yii\log\FileTarget', 'levels' => ['error', 'warning']],
+            ],
+        ],
+        'db' => $db,
+        'urlManager' => [
+            'enablePrettyUrl' => true,
+            'enableStrictParsing' => true,
+            'showScriptName' => false,
+            'rules' => [
+                'GET health' => 'site/health',
+                [
+                    'class' => 'yii\rest\UrlRule',
+                    'controller' => ['mesas' => 'mesa'],
+                    'extraPatterns' => [
+                        'GET {id}/inscriptos' => 'inscriptos',
+                    ],
+                ],
+                'PATCH inscripciones-mesa/<id:\d+>' => 'inscripcion-mesa/update',
+                'GET carreras' => 'catalogo/carreras',
+                'GET carreras/<id:\d+>/materias' => 'catalogo/materias',
+                'GET docentes' => 'catalogo/docentes',
+            ],
+        ],
+    ],
+    'params' => $params,
+];
+
+if (YII_ENV_DEV) {
+    $config['bootstrap'][] = 'gii';
+    $config['modules']['gii'] = [
+        'class' => 'yii\gii\Module',
+        'allowedIPs' => ['127.0.0.1', '::1', '172.*'],
+    ];
+}
+
+return $config;

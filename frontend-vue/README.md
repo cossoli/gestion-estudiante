@@ -1,0 +1,33 @@
+# Frontend Vue de sysifdc
+
+Pantallas nuevas hechas con **Vue 3 + Vite**. Se compilan a `frontend/app/` y las sirve el mismo nginx del
+frontend en `https://.../app/...`. Hablan con la API Yii2 en `/api/v2/`.
+
+Por ahora: **Secretaría → Mesas de examen** (`/app/mesas`). La versión vieja (`/secretaria/mesas/`) sigue andando.
+
+## Desarrollo (en tu PC)
+
+```bash
+npm install
+npm run dev      # http://localhost:5173/app/mesas — las llamadas a /api/v2 van a svr2
+```
+
+El token de sesión lo toma de `localStorage` (`ifdc_token_secretaria`), igual que el resto del sistema.
+
+## Publicar cambios
+
+```bash
+npm run build    # genera ../frontend/app
+```
+y subir `frontend/app` con git. En svr2 no hace falta Node: nginx sirve los archivos compilados.
+
+## Estructura
+
+```
+src/
+├── api/cliente.js     llamadas a la API (token, errores 401/422)
+├── api/formato.js     turnos y fechas
+├── router/index.js    rutas (/app/mesas)
+├── views/MesasView.vue
+└── components/        MesaCard, MesaFormModal, InscriptosModal, ModalBase
+```

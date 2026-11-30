@@ -1,0 +1,80 @@
+// Cliente de la API Yii2 (/api/v2). Agrega el token de la sesión de Secretaría,
+// que guarda auth.js cuando la secretaría inicia sesión en /secretaria/.
+
+const BASE = '/api/v2'
+const CLAVE_TOKEN = 'ifdc_token_secretaria'
+
+export class ErrorApi extends Error {
+  constructor(status, mensaje, campos = {}) {
+    super(mensaje)
+    this.status = status
+    this.campos = campos // { atributo: 'mensaje' } en errores de validación (422)
+  }
+}
+
+export function token() {
+  try { return localStorage.getItem(CLAVE_TOKEN) } catch { return null }
+}
+
+export function haySesion() {
+  return !!token()
+}
+
+async function pedir(metodo, ruta, cuerpo) {
+  const headers = { Accept: 'application/json' }
+  const t = token()
+  if (t) headers.Authorization = 'Bearer ' + t
+  if (cuerpo !== undefined) headers['Content-Type'] = 'application/json'
+
+  let res
+  try {
+    res = await fetch(BASE + ruta, {
+      method: metodo,
+      headers,
+      body: cuerpo !== undefined ? JSON.stringify(cuerpo) : undefined,
+      signal: AbortSignal.timeout(10000),
+    })
+  } catch {
+    throw new ErrorApi(0, 'No se pudo conectar con el servidor.')
+  }
+
+  if (res.status === 204) return null
+  const datos = await res.json().catch(() => null)
+
+  if (res.ok) return datos
+
+  if (res.status === 422 && Array.isArray(datos)) {
+    const campos = Object.fromEntries(datos.map((e) => [e.field, e.message]))
+    throw new ErrorApi(422, 'Revisá los datos del formulario.', campos)
+  }
+  if (res.status === 401) {
+    throw new ErrorApi(401, 'La sesión venció. Volvé a ingresar desde el panel de Secretaría.')
+  }
+  throw new ErrorApi(res.status, datos?.message || 'Error del servidor (' + res.status + ').')
+}
+
+export const api = {
+  get: (ruta) => pedir('GET', ruta),
+  post: (ruta, cuerpo) => pedir('POST', ruta, cuerpo),
+  put: (ruta, cuerpo) => pedir('PUT', ruta, cuerpo),
+  patch: (ruta, cuerpo) => pedir('PATCH', ruta, cuerpo),
+  del: (ruta) => pedir('DELETE', ruta),
+}
+
+// ── Endpoints ───────────────────────────────────────────────
+export const mesasApi = {
+  listar: () => api.get('/mesas'),
+  crear: (mesa) => api.post('/mesas', mesa),
+  editar: (id, mesa) => api.put('/mesas/' + id, mesa),
+  cambiarActiva: (id, activa) => api.patch('/mesas/' + id, { activa }),
+  eliminar: (id) => api.del('/mesas/' + id),
+  inscriptos: (id) => api.get('/mesas/' + id + '/inscriptos'),
+  verificarCondicion: (idInsc, estado) => api.patch('/inscripciones-mesa/' + idInsc, { estado_condicion: estado }),
+  cargarResultado: (idInsc, datos) => api.patch('/inscripciones-mesa/' + idInsc, datos),
+}
+
+export const catalogoApi = {
+  carreras: () => api.get('/carreras'),
+  materias: (idCarrera) => api.get('/carreras/' + idCarrera + '/materias'),
+  docentes: () => api.get('/docentes'),
+}

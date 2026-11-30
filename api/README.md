@@ -1,0 +1,53 @@
+# API sysifdc — Yii2
+
+Backend nuevo de sysifdc hecho con **Yii2** (template *basic*, usado solo como API REST).
+Convive con el backend viejo (`backend/index.php`): los módulos se pasan de a uno.
+
+| Ruta pública                  | Va a                          |
+|-------------------------------|-------------------------------|
+| `/api/v2/...`                 | este proyecto (contenedor `ifdc_api`) |
+| `https://...:8443/...`        | backend viejo (`ifdc_backend`) |
+
+## Estructura
+
+```
+api/
+├── config/         web.php (rutas REST), console.php, db.php, params.php
+├── components/     Comportamientos (JSON, CORS, token Bearer, rol), AccesoPorRol
+├── controllers/    MesaController (REST), InscripcionMesaController, CatalogoController
+├── models/         ActiveRecord: Mesa, InscripcionMesa, Materia, Carrera, Docente, Estudiante, Sesion
+├── migrations/     esquema base + ajustes 2026 + cambios nuevos
+└── web/index.php   punto de entrada
+```
+
+## Autenticación
+
+Los logins siguen en el backend viejo y guardan el token en la tabla `sesiones`.
+`HttpBearerAuth` valida ese token (`models/Sesion.php` es la identidad) y `AccesoPorRol`
+controla el rol de cada controlador.
+
+## Endpoints (rol secretaría)
+
+| Método | Ruta                          | Acción |
+|--------|-------------------------------|--------|
+| GET    | /mesas                        | listado (`anio`, `turno`, `id_carrera`, `condicion`, `solo_con_inscriptos=1`) |
+| GET    | /mesas/{id}                   | detalle |
+| POST   | /mesas                        | crear |
+| PUT/PATCH | /mesas/{id}                | editar |
+| DELETE | /mesas/{id}                   | eliminar (409 si tiene inscriptos) |
+| GET    | /mesas/{id}/inscriptos        | inscriptos |
+| PATCH  | /inscripciones-mesa/{id}      | verificar condición o cargar resultado |
+| GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
+
+Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.
+
+## Comandos útiles (dentro del contenedor)
+
+```bash
+docker exec -it ifdc_api php yii migrate              # aplicar migraciones
+docker exec -it ifdc_api php yii migrate/history      # ver aplicadas
+docker exec -it ifdc_api php yii migrate/create nombre_del_cambio   # nueva migración
+```
+
+Gii (generador de modelos/CRUD) queda disponible en desarrollo con `YII_ENV=dev` e instalando las
+dependencias de desarrollo (`composer install`).

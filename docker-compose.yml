@@ -42,6 +42,22 @@ services:
     networks:
       - ifdc_net
 
+  api:
+    build: ./api
+    container_name: ifdc_api
+    restart: unless-stopped
+    environment:
+      DB_HOST: ${DB_HOST}
+      DB_NAME: ${DB_NAME}
+      DB_USER: ${DB_USER}
+      DB_PASS: ${DB_PASS}
+    # Sin puertos publicados: se accede solo a través del nginx del frontend (/api/v2/)
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ifdc_net
+
   frontend:
     image: nginx:alpine
     container_name: ifdc_frontend

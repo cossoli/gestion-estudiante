@@ -26,7 +26,7 @@ Los logins siguen en el backend viejo y guardan el token en la tabla `sesiones`.
 `HttpBearerAuth` valida ese token (`models/Sesion.php` es la identidad) y `AccesoPorRol`
 controla el rol de cada controlador.
 
-## Endpoints (rol secretaría)
+## Endpoints (rol secretaría, salvo que se indique otro)
 
 | Método | Ruta                          | Acción |
 |--------|-------------------------------|--------|
@@ -47,6 +47,9 @@ controla el rol de cada controlador.
 | GET    | /inscriptos-por-materia?anio=&id_carrera= | totales por materia |
 | GET    | /inscriptos-por-materia/{id}?anio= | alumnos de una materia |
 | GET    | /secretaria/resumen           | contadores del panel |
+| GET    | /directivos/resumen           | alumnos activos por carrera y año, docentes por carrera (rol directivos) |
+| GET    | /directivos/alumnos, /directivos/docentes | buscadores (rol directivos) |
+| GET    | /directivos/estadisticas/finales, /cursadas | estadísticas con detalle por materia (rol directivos) |
 | GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
 
 Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.

@@ -5,16 +5,22 @@ import ActaCursadoView from '../views/ActaCursadoView.vue'
 import IngresantesView from '../views/IngresantesView.vue'
 import CursadasView from '../views/CursadasView.vue'
 import InscriptosView from '../views/InscriptosView.vue'
+import DirectivosView from '../views/DirectivosView.vue'
+import EstadisticasView from '../views/EstadisticasView.vue'
+import { usarRol } from '../api/cliente'
+import { PANELES } from '../api/paneles'
 
 // Cada módulo que se migra a Vue suma su ruta acá.
 const routes = [
   { path: '/', redirect: '/mesas' },
-  { path: '/mesas', name: 'mesas', component: MesasView, meta: { titulo: 'Mesas de examen' } },
-  { path: '/actas-examen', name: 'actas-examen', component: ActaExamenView, meta: { titulo: 'Actas de exámenes' } },
-  { path: '/actas-cursado', name: 'actas-cursado', component: ActaCursadoView, meta: { titulo: 'Actas de cursado' } },
-  { path: '/ingresantes', name: 'ingresantes', component: IngresantesView, meta: { titulo: 'Ingresantes' } },
-  { path: '/cursadas', name: 'cursadas', component: CursadasView, meta: { titulo: 'Alumnos cursando' } },
-  { path: '/inscriptos', name: 'inscriptos', component: InscriptosView, meta: { titulo: 'Inscriptos por materia' } },
+  { path: '/mesas', name: 'mesas', component: MesasView, meta: { titulo: 'Mesas de examen', rol: 'secretaria' } },
+  { path: '/actas-examen', name: 'actas-examen', component: ActaExamenView, meta: { titulo: 'Actas de exámenes', rol: 'secretaria' } },
+  { path: '/actas-cursado', name: 'actas-cursado', component: ActaCursadoView, meta: { titulo: 'Actas de cursado', rol: 'secretaria' } },
+  { path: '/ingresantes', name: 'ingresantes', component: IngresantesView, meta: { titulo: 'Ingresantes', rol: 'secretaria' } },
+  { path: '/cursadas', name: 'cursadas', component: CursadasView, meta: { titulo: 'Alumnos cursando', rol: 'secretaria' } },
+  { path: '/inscriptos', name: 'inscriptos', component: InscriptosView, meta: { titulo: 'Inscriptos por materia', rol: 'secretaria' } },
+  { path: '/directivos', name: 'directivos', component: DirectivosView, meta: { titulo: 'Panel', rol: 'directivos' } },
+  { path: '/directivos/estadisticas', name: 'estadisticas', component: EstadisticasView, meta: { titulo: 'Estadísticas', rol: 'directivos' } },
 ]
 
 const router = createRouter({
@@ -22,8 +28,13 @@ const router = createRouter({
   routes,
 })
 
+router.beforeEach((to) => {
+  usarRol(to.meta.rol || 'secretaria')
+})
+
 router.afterEach((to) => {
-  document.title = (to.meta.titulo ? to.meta.titulo + ' — ' : '') + 'Secretaría IFDC'
+  const panel = PANELES[to.meta.rol]?.nombre ?? 'IFDC'
+  document.title = (to.meta.titulo ? to.meta.titulo + ' — ' : '') + panel + ' IFDC'
 })
 
 export default router

@@ -1,8 +1,13 @@
-// Cliente de la API Yii2 (/api/v2). Agrega el token de la sesión de Secretaría,
-// que guarda auth.js cuando la secretaría inicia sesión en /secretaria/.
+// Cliente de la API Yii2 (/api/v2). Agrega el token de la sesión del panel actual
+// (secretaria, directivos, ...), que guarda auth.js cuando se inicia sesión en ese panel.
 
 const BASE = '/api/v2'
-const CLAVE_TOKEN = 'ifdc_token_secretaria'
+let rolActual = 'secretaria'
+
+/** Lo llama el router al entrar a cada pantalla (meta.rol) */
+export function usarRol(rol) {
+  rolActual = rol
+}
 
 export class ErrorApi extends Error {
   constructor(status, mensaje, campos = {}) {
@@ -13,7 +18,7 @@ export class ErrorApi extends Error {
 }
 
 export function token() {
-  try { return localStorage.getItem(CLAVE_TOKEN) } catch { return null }
+  try { return localStorage.getItem('ifdc_token_' + rolActual) } catch { return null }
 }
 
 export function haySesion() {
@@ -51,7 +56,7 @@ async function pedir(metodo, ruta, cuerpo) {
     throw new ErrorApi(422, 'Revisá los datos del formulario.', campos)
   }
   if (res.status === 401) {
-    throw new ErrorApi(401, 'La sesión venció. Volvé a ingresar desde el panel de Secretaría.')
+    throw new ErrorApi(401, 'La sesión venció. Volvé a iniciar sesión.')
   }
   throw new ErrorApi(res.status, datos?.message || 'Error del servidor (' + res.status + ').')
 }
@@ -93,6 +98,14 @@ export const secretariaApi = {
   inscriptosPorMateria: (anio, idCarrera) =>
     api.get('/inscriptos-por-materia?' + new URLSearchParams({ anio, ...(idCarrera ? { id_carrera: idCarrera } : {}) })),
   alumnosDeMateria: (idMateria, anio) => api.get('/inscriptos-por-materia/' + idMateria + '?anio=' + anio),
+}
+
+export const directivosApi = {
+  resumen: () => api.get('/directivos/resumen'),
+  alumnos: (filtros) => api.get('/directivos/alumnos?' + new URLSearchParams(filtros)),
+  docentes: (filtros) => api.get('/directivos/docentes?' + new URLSearchParams(filtros)),
+  finales: (filtros) => api.get('/directivos/estadisticas/finales?' + new URLSearchParams(filtros)),
+  cursadas: (filtros) => api.get('/directivos/estadisticas/cursadas?' + new URLSearchParams(filtros)),
 }
 
 export const catalogoApi = {

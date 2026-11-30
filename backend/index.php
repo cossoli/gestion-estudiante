@@ -1254,8 +1254,12 @@ if ($path === '/tic/nuevas-materias' && $_SERVER['REQUEST_METHOD'] === 'GET') {
              JOIN carreras c ON c.id_carrera = m.id_carrera
              LEFT JOIN docentes d ON d.id_docente = mf.id_docente
              LEFT JOIN inscripciones_mesas im ON im.id_mesa = mf.id_mesa AND im.id_estudiante = ?
-             -- Mesas abiertas, y también las cerradas en las que el alumno está anotado y todavía no tiene nota
-             WHERE (mf.activa = TRUE OR (im.id_inscripcion IS NOT NULL AND im.resultado IS NULL))
+             -- Mesas abiertas, y también las cerradas del turno actual en las que el alumno
+             -- está anotado y todavía no tiene nota (no las de turnos anteriores)
+             WHERE (mf.activa = TRUE
+                    OR (im.id_inscripcion IS NOT NULL AND im.resultado IS NULL
+                        AND (mf.fecha_mesa >= CURRENT_DATE - 45
+                             OR (mf.fecha_mesa IS NULL AND mf.anio >= EXTRACT(YEAR FROM CURRENT_DATE)))))
                AND m.id_carrera IN (
                    SELECT id_carrera FROM estudiante_carreras WHERE id_estudiante = ?
                    UNION

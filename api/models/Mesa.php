@@ -84,7 +84,9 @@ class Mesa extends ActiveRecord
             'turno',
             'condicion',
             'fecha_mesa',
-            'hora_mesa' => fn() => $this->hora_mesa ? substr($this->hora_mesa, 0, 5) : null,
+            // 00:00 es lo que guardaba el formulario viejo cuando no se cargaba hora
+            'hora_mesa' => fn() => $this->hora_mesa && substr($this->hora_mesa, 0, 5) !== '00:00'
+                ? substr($this->hora_mesa, 0, 5) : null,
             'aula',
             'tribunal',
             'activa',

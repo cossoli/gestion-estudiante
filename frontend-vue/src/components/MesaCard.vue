@@ -1,7 +1,15 @@
 <script setup>
+import { computed } from 'vue'
 import { textoTurno, fechaAR } from '../api/formato'
 
-defineProps({ mesa: { type: Object, required: true } })
+const props = defineProps({ mesa: { type: Object, required: true } })
+
+// Aula, docente y tribunal, solo los que están cargados
+const detalles = computed(() => [
+  props.mesa.aula && '📍 ' + props.mesa.aula,
+  props.mesa.docente_nombre && '👤 ' + props.mesa.docente_nombre,
+  props.mesa.tribunal && 'Tribunal: ' + props.mesa.tribunal,
+].filter(Boolean))
 const emit = defineEmits(['inscriptos', 'editar', 'alternar', 'eliminar'])
 </script>
 
@@ -18,11 +26,7 @@ const emit = defineEmits(['inscriptos', 'editar', 'alternar', 'eliminar'])
           <template v-if="mesa.fecha_mesa"> · {{ fechaAR(mesa.fecha_mesa) }}</template>
           <template v-if="mesa.hora_mesa"> · {{ mesa.hora_mesa }} h</template>
         </div>
-        <div class="mesa-meta">
-          <template v-if="mesa.aula">📍 {{ mesa.aula }}</template>
-          <template v-if="mesa.docente_nombre"> · 👤 {{ mesa.docente_nombre }}</template>
-          <template v-if="mesa.tribunal"> · Tribunal: {{ mesa.tribunal }}</template>
-        </div>
+        <div v-if="detalles.length" class="mesa-meta">{{ detalles.join(' · ') }}</div>
       </div>
       <div class="mesa-estado">
         <span class="pill" :class="mesa.activa ? 'pill-aprobado' : 'pill-pendiente'">

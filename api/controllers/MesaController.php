@@ -7,6 +7,7 @@ use app\models\InscripcionMesa;
 use app\models\Mesa;
 use Yii;
 use yii\data\ActiveDataProvider;
+use yii\db\Expression;
 use yii\rest\ActiveController;
 use yii\web\ConflictHttpException;
 use yii\web\NotFoundHttpException;
@@ -58,9 +59,10 @@ class MesaController extends ActiveController
         }
         if ($req->get('solo_con_inscriptos') === '1') {
             $query->having('COUNT(im.id_inscripcion) > 0')
-                  ->orderBy(['mesas_finales.fecha_mesa' => SORT_ASC]);
+                  ->orderBy(new Expression('mesas_finales.fecha_mesa ASC NULLS LAST'));
         } else {
-            $query->orderBy(['mesas_finales.anio' => SORT_DESC, 'mesas_finales.fecha_mesa' => SORT_DESC]);
+            // Igual que la versión anterior: las mesas sin fecha van al final de cada año
+            $query->orderBy(new Expression('mesas_finales.anio DESC, mesas_finales.fecha_mesa DESC NULLS LAST'));
         }
 
         return new ActiveDataProvider(['query' => $query, 'pagination' => false, 'sort' => false]);

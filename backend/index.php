@@ -1074,16 +1074,33 @@ if ($path === '/tic/reset-password-alumno' && $_SERVER['REQUEST_METHOD'] === 'PO
             respond(['ok' => false, 'error' => 'Materia no encontrada.'], 404);
         }
 
+        // Docente(s) asignados a la materia
+        $stmtDoc = $pdo->prepare(
+            "SELECT string_agg(d.apellido || ', ' || d.nombre, ' / ' ORDER BY d.apellido, d.nombre)
+             FROM docente_materias dm
+             JOIN docentes d ON d.id_docente = dm.id_docente
+             WHERE dm.id_materia = ? AND d.activo = TRUE"
+        );
+        $stmtDoc->execute([$idMateria]);
+        $materia['docentes'] = $stmtDoc->fetchColumn() ?: '';
+
+        // Una fila por alumno: si hay más de una cursada en el año, se toma la que tiene resultado más reciente
         $stmtAlumnos = $pdo->prepare(
             "SELECT e.apellido, e.nombre, e.dni,
-                    im.estado_secretaria,
                     cu.resultado AS resultado_cursada,
-                    to_char(cu.fecha_resultado, 'DD/MM/YYYY') AS fecha_resultado
+                    to_char(cu.fecha_resultado, 'DD/MM/YYYY') AS fecha_resultado,
+                    cu.obs_cursada
              FROM inscripciones_materias im
              JOIN estudiantes e ON e.id_estudiante = im.id_estudiante
-             LEFT JOIN cursadas cu ON cu.id_estudiante = im.id_estudiante
-               AND cu.id_materia = im.id_materia
-               AND cu.anio_cursada = im.anio_lectivo
+             LEFT JOIN LATERAL (
+                 SELECT c.resultado, c.fecha_resultado, c.obs_cursada
+                 FROM cursadas c
+                 WHERE c.id_estudiante = im.id_estudiante
+                   AND c.id_materia   = im.id_materia
+                   AND c.anio_cursada = im.anio_lectivo
+                 ORDER BY (c.resultado IS NULL), c.fecha_resultado DESC NULLS LAST, c.id_cursada DESC
+                 LIMIT 1
+             ) cu ON TRUE
              WHERE im.id_materia = ? AND im.anio_lectivo = ?
               AND im.estado_secretaria = 'habilitado'
              ORDER BY e.apellido, e.nombre"
@@ -1836,73 +1853,135 @@ if ($path === '/tic/nuevas-materias' && $_SERVER['REQUEST_METHOD'] === 'GET') {
 
     // ── Directivos: estadísticas de mesas finales ─────
     if ($path === '/directivos/estadisticas-finales' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-        $anio  = (int) ($_GET['anio'] ?? 0);
-        $turno = trim($_GET['turno'] ?? '');
+        // Filtros: anio (año de la mesa), turno, condicion (regular/libre), id_carrera (detalle por materia)
+        $anio      = (int) ($_GET['anio'] ?? 0);
+        $turno     = trim($_GET['turno'] ?? '');
+        $condicion = trim($_GET['condicion'] ?? '');
+        $idCarrera = (int) ($_GET['id_carrera'] ?? 0);
         $where = [];
         $params = [];
-        if ($anio > 0)     { $where[] = "EXTRACT(YEAR FROM im.fecha_inscripcion) = ?"; $params[] = $anio; }
-        if ($turno !== '') { $where[] = "m.turno = ?"; $params[] = $turno; }
-        $sql = "SELECT EXTRACT(YEAR FROM im.fecha_inscripcion)::int AS anio,
-                       m.turno, c.nombre_carrera AS carrera,
+        if ($anio > 0)        { $where[] = "m.anio = ?";       $params[] = $anio; }
+        if ($turno !== '')    { $where[] = "m.turno = ?";      $params[] = $turno; }
+        if (in_array($condicion, ['regular', 'libre'], true)) { $where[] = "m.condicion = ?"; $params[] = $condicion; }
+        if ($idCarrera > 0)   { $where[] = "ma.id_carrera = ?"; $params[] = $idCarrera; }
+        // Sin carrera: una fila por turno y carrera. Con carrera: una fila por turno y materia.
+        $grupo = $idCarrera > 0
+            ? "ma.id_materia AS id_grupo, ma.nombre_materia AS grupo"
+            : "c.id_carrera AS id_grupo, c.nombre_carrera AS grupo";
+        $sql = "SELECT m.anio, m.turno, $grupo,
                        COUNT(*)::int AS anotados,
                        (COUNT(*) FILTER (WHERE im.resultado IN ('aprobado','reprobado')))::int AS presentes,
                        (COUNT(*) FILTER (WHERE im.resultado = 'aprobado'))::int  AS aprobados,
                        (COUNT(*) FILTER (WHERE im.resultado = 'reprobado'))::int AS desaprobados,
                        (COUNT(*) FILTER (WHERE im.resultado = 'ausente'))::int   AS ausentes,
-                       (COUNT(*) FILTER (WHERE im.resultado IS NULL))::int       AS sin_cargar
+                       (COUNT(*) FILTER (WHERE im.resultado IS NULL))::int       AS sin_cargar,
+                       ROUND(AVG(im.nota_obtenida) FILTER (WHERE im.resultado IN ('aprobado','reprobado')), 2) AS promedio
                 FROM inscripciones_mesas im
                 JOIN mesas_finales m ON m.id_mesa = im.id_mesa
                 JOIN materias ma     ON ma.id_materia = m.id_materia
                 JOIN carreras c      ON c.id_carrera = ma.id_carrera"
              . ($where ? " WHERE " . implode(' AND ', $where) : "")
-             . " GROUP BY 1, 2, 3 ORDER BY 1 DESC, 2, 3";
+             . " GROUP BY 1, 2, 3, 4 ORDER BY 1 DESC, 2, 4";
         $stmt = $pdo->prepare($sql);
         $stmt->execute($params);
         $filas  = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        $anios  = $pdo->query("SELECT DISTINCT EXTRACT(YEAR FROM fecha_inscripcion)::int FROM inscripciones_mesas ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN);
+        $anios  = $pdo->query("SELECT DISTINCT anio FROM mesas_finales ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN);
         $turnos = $pdo->query("SELECT DISTINCT turno FROM mesas_finales ORDER BY turno")->fetchAll(PDO::FETCH_COLUMN);
-        respond(['ok' => true, 'anios' => $anios, 'turnos' => $turnos, 'filas' => $filas]);
+        $carrera = null;
+        if ($idCarrera > 0) {
+            $st = $pdo->prepare("SELECT nombre_carrera FROM carreras WHERE id_carrera = ?");
+            $st->execute([$idCarrera]);
+            $carrera = $st->fetchColumn() ?: null;
+        }
+        respond(['ok' => true, 'anios' => $anios, 'turnos' => $turnos, 'carrera' => $carrera, 'filas' => $filas]);
     }
 
     // ── Directivos: estadísticas de cursadas ──────────
     if ($path === '/directivos/estadisticas-cursadas' && $_SERVER['REQUEST_METHOD'] === 'GET') {
-        $anio = (int) ($_GET['anio'] ?? 0);
-        $fi = $anio > 0 ? " AND im.anio_lectivo = ?" : "";
-        $fc = $anio > 0 ? " WHERE cu.anio_cursada = ?" : "";
-        $sql = "WITH insc AS (
-                  SELECT im.anio_lectivo AS anio, ma.id_carrera, COUNT(*)::int AS inscriptos
-                  FROM inscripciones_materias im
-                  JOIN materias ma ON ma.id_materia = im.id_materia
-                  WHERE im.estado_secretaria = 'habilitado' $fi
-                  GROUP BY 1, 2),
-                cur AS (
-                  SELECT cu.anio_cursada AS anio, ma.id_carrera,
+        // Base: inscripciones habilitadas por secretaría, con el resultado de su cursada (si existe).
+        // Las cursadas con resultado pero sin inscripción habilitada se informan aparte (historial).
+        $anio      = (int) ($_GET['anio'] ?? 0);
+        $idCarrera = (int) ($_GET['id_carrera'] ?? 0);
+        $porMateria = $idCarrera > 0;
+
+        $fi = []; $pi = [];
+        $fc = []; $pc = [];
+        if ($anio > 0)      { $fi[] = "im.anio_lectivo = ?"; $pi[] = $anio; $fc[] = "c.anio_cursada = ?"; $pc[] = $anio; }
+        if ($idCarrera > 0) { $fi[] = "ma.id_carrera = ?";   $pi[] = $idCarrera; $fc[] = "ma.id_carrera = ?"; $pc[] = $idCarrera; }
+        $keyCol = $porMateria ? "ma.id_materia" : "ma.id_carrera";
+
+        $stmt = $pdo->prepare(
+            "SELECT im.anio_lectivo AS anio, $keyCol AS id_grupo,
+                    COUNT(*)::int AS inscriptos,
                     (COUNT(*) FILTER (WHERE cu.resultado = 'aprobado'))::int    AS aprobados,
                     (COUNT(*) FILTER (WHERE cu.resultado = 'promocion'))::int   AS promocionados,
                     (COUNT(*) FILTER (WHERE cu.resultado = 'desaprobado'))::int AS desaprobados,
                     (COUNT(*) FILTER (WHERE cu.resultado = 'abandono'))::int    AS abandonos,
-                    (COUNT(*) FILTER (WHERE cu.resultado = 'ausente'))::int     AS ausentes
-                  FROM cursadas cu
-                  JOIN materias ma ON ma.id_materia = cu.id_materia $fc
-                  GROUP BY 1, 2)
-                SELECT COALESCE(i.anio, c.anio)::int AS anio, ca.nombre_carrera AS carrera,
-                       COALESCE(i.inscriptos, 0)    AS inscriptos,
-                       COALESCE(c.aprobados, 0)     AS aprobados,
-                       COALESCE(c.promocionados, 0) AS promocionados,
-                       COALESCE(c.desaprobados, 0)  AS desaprobados,
-                       COALESCE(c.abandonos, 0)     AS abandonos,
-                       COALESCE(c.ausentes, 0)      AS ausentes
-                FROM insc i
-                FULL JOIN cur c ON c.anio = i.anio AND c.id_carrera = i.id_carrera
-                JOIN carreras ca ON ca.id_carrera = COALESCE(i.id_carrera, c.id_carrera)
-                ORDER BY 1 DESC, 2";
-        $stmt = $pdo->prepare($sql);
-        $stmt->execute($anio > 0 ? [$anio, $anio] : []);
-        $filas = $stmt->fetchAll(PDO::FETCH_ASSOC);
+                    (COUNT(*) FILTER (WHERE cu.resultado = 'ausente'))::int     AS ausentes,
+                    (COUNT(*) FILTER (WHERE cu.resultado IS NULL))::int         AS sin_resultado
+             FROM inscripciones_materias im
+             JOIN materias ma ON ma.id_materia = im.id_materia
+             LEFT JOIN LATERAL (
+                 SELECT c.resultado FROM cursadas c
+                 WHERE c.id_estudiante = im.id_estudiante
+                   AND c.id_materia   = im.id_materia
+                   AND c.anio_cursada = im.anio_lectivo
+                 ORDER BY (c.resultado IS NULL), c.fecha_resultado DESC NULLS LAST, c.id_cursada DESC
+                 LIMIT 1
+             ) cu ON TRUE
+             WHERE im.estado_secretaria = 'habilitado'" . ($fi ? " AND " . implode(' AND ', $fi) : "") . "
+             GROUP BY 1, 2"
+        );
+        $stmt->execute($pi);
+        $base = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $stmt = $pdo->prepare(
+            "SELECT c.anio_cursada AS anio, $keyCol AS id_grupo, COUNT(*)::int AS historial
+             FROM cursadas c
+             JOIN materias ma ON ma.id_materia = c.id_materia
+             WHERE c.resultado IS NOT NULL
+               AND NOT EXISTS (
+                   SELECT 1 FROM inscripciones_materias im
+                   WHERE im.id_estudiante = c.id_estudiante
+                     AND im.id_materia    = c.id_materia
+                     AND im.anio_lectivo  = c.anio_cursada
+                     AND im.estado_secretaria = 'habilitado')" . ($fc ? " AND " . implode(' AND ', $fc) : "") . "
+             GROUP BY 1, 2"
+        );
+        $stmt->execute($pc);
+        $hist = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // Nombres de los grupos
+        $nombres = $porMateria
+            ? $pdo->query("SELECT id_materia, nombre_materia FROM materias")->fetchAll(PDO::FETCH_KEY_PAIR)
+            : $pdo->query("SELECT id_carrera, nombre_carrera FROM carreras")->fetchAll(PDO::FETCH_KEY_PAIR);
+
+        $vacio = ['inscriptos' => 0, 'aprobados' => 0, 'promocionados' => 0, 'desaprobados' => 0,
+                  'abandonos' => 0, 'ausentes' => 0, 'sin_resultado' => 0, 'historial' => 0];
+        $filas = [];
+        foreach ($base as $r) {
+            $k = $r['anio'] . '-' . $r['id_grupo'];
+            $filas[$k] = array_merge($vacio, $r);
+        }
+        foreach ($hist as $r) {
+            $k = $r['anio'] . '-' . $r['id_grupo'];
+            if (!isset($filas[$k])) $filas[$k] = array_merge($vacio, ['anio' => $r['anio'], 'id_grupo' => $r['id_grupo']]);
+            $filas[$k]['historial'] = (int) $r['historial'];
+        }
+        foreach ($filas as &$f) {
+            $f['anio'] = (int) $f['anio'];
+            $f['id_grupo'] = (int) $f['id_grupo'];
+            $f['grupo'] = $nombres[$f['id_grupo']] ?? '—';
+        }
+        unset($f);
+        $filas = array_values($filas);
+        usort($filas, fn($a, $b) => [$b['anio'], $a['grupo']] <=> [$a['anio'], $b['grupo']]);
+
         $anios = $pdo->query("SELECT anio FROM (SELECT anio_lectivo AS anio FROM inscripciones_materias
                               UNION SELECT anio_cursada FROM cursadas) x
                               WHERE anio IS NOT NULL ORDER BY 1 DESC")->fetchAll(PDO::FETCH_COLUMN);
-        respond(['ok' => true, 'anios' => $anios, 'filas' => $filas]);
+        $carrera = $porMateria ? ($pdo->query("SELECT nombre_carrera FROM carreras WHERE id_carrera = " . $idCarrera)->fetchColumn() ?: null) : null;
+        respond(['ok' => true, 'anios' => $anios, 'carrera' => $carrera, 'filas' => $filas]);
     }
 
     // ── Directivos: login ───────────────────────────────────────────────────

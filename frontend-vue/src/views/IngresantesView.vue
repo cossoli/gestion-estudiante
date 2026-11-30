@@ -6,7 +6,7 @@ import ModalObservaciones from '../components/ModalObservaciones.vue'
 import ModalCorreo from '../components/ModalCorreo.vue'
 import { secretariaApi } from '../api/cliente'
 import { correoInscripcion } from '../api/correo'
-import { ESTADO_INSCRIPCION, URL_ARCHIVOS, fechaAR } from '../api/formato'
+import { ESTADO_INSCRIPCION, fechaAR } from '../api/formato'
 
 const ingresantes = ref([])
 const cargando = ref(true)
@@ -48,7 +48,17 @@ const filtrados = computed(() => {
 })
 
 const nombreDe = (r) => `${r.apellido} ${r.nombre}`
-const archivo = (ruta) => URL_ARCHIVOS + ruta
+// Los PDF se piden con el token de Secretaría y se abren en otra pestaña
+async function verDocumento(r, tipo) {
+  const ventana = window.open('', '_blank') // se abre ya, para que el navegador no la bloquee
+  try {
+    const { blob } = await secretariaApi.documento(r.id_estudiante, tipo)
+    ventana.location = URL.createObjectURL(blob)
+  } catch (e) {
+    ventana?.close()
+    error.value = e.message
+  }
+}
 
 function pedirAccion(estudiante, accion) {
   ficha.value = null
@@ -124,8 +134,8 @@ function prepararCorreo(r) {
             <td><span class="pill" :class="ESTADO_INSCRIPCION[r.estado_general]?.clase">{{ ESTADO_INSCRIPCION[r.estado_general]?.texto ?? r.estado_general }}</span></td>
             <td>
               <div class="actions">
-                <a v-if="r.pdf_dni" :href="archivo(r.pdf_dni)" target="_blank" class="btn btn-secondary chico">DNI</a>
-                <a v-if="r.pdf_titulo" :href="archivo(r.pdf_titulo)" target="_blank" class="btn btn-secondary chico">Título</a>
+                <button v-if="r.pdf_dni" class="btn btn-secondary chico" @click="verDocumento(r, 'dni')">DNI</button>
+                <button v-if="r.pdf_titulo" class="btn btn-secondary chico" @click="verDocumento(r, 'titulo')">Título</button>
                 <span v-if="!r.pdf_dni && !r.pdf_titulo" class="text-sm text-muted">Sin docs</span>
               </div>
             </td>
@@ -167,9 +177,9 @@ function prepararCorreo(r) {
     </dl>
     <h4 class="seccion">Documentación</h4>
     <div class="actions">
-      <a v-if="ficha.pdf_dni" :href="archivo(ficha.pdf_dni)" target="_blank" class="btn btn-secondary chico">📄 Ver DNI</a>
+      <button v-if="ficha.pdf_dni" class="btn btn-secondary chico" @click="verDocumento(ficha, 'dni')">📄 Ver DNI</button>
       <span v-else class="text-sm text-muted">Sin DNI</span>
-      <a v-if="ficha.pdf_titulo" :href="archivo(ficha.pdf_titulo)" target="_blank" class="btn btn-secondary chico">📄 Ver título</a>
+      <button v-if="ficha.pdf_titulo" class="btn btn-secondary chico" @click="verDocumento(ficha, 'titulo')">📄 Ver título</button>
       <span v-else class="text-sm text-muted">Sin título</span>
     </div>
     <template v-if="ficha.observaciones">

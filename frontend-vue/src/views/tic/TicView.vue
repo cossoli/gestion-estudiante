@@ -1,4 +1,5 @@
 <script setup>
+import Pestanas from '../../components/Pestanas.vue'
 // Marco del panel TIC: pestañas que son rutas hijas (/tic/ingresantes, /tic/estudiantes, ...)
 const PESTANAS = [
   { a: 'tic-ingresantes', texto: 'Carga en plataforma' },
@@ -12,22 +13,10 @@ const PESTANAS = [
 
 <template>
   <div class="panel-tic">
-    <nav class="pestanas">
-      <RouterLink v-for="p in PESTANAS" :key="p.a" :to="{ name: p.a }" class="pestana">{{ p.texto }}</RouterLink>
-    </nav>
+    <Pestanas :pestanas="PESTANAS" />
     <RouterView />
   </div>
 </template>
-
-<style scoped>
-.pestanas { display: flex; gap: 4px; flex-wrap: wrap; border-bottom: 2px solid var(--border); margin-bottom: 20px; }
-.pestana {
-  padding: 10px 16px; font-weight: 600; font-size: 14px; color: var(--muted, #666); text-decoration: none;
-  border-bottom: 3px solid transparent; margin-bottom: -2px;
-}
-.pestana:hover { color: var(--primary); }
-.pestana.router-link-active { color: var(--primary); border-bottom-color: var(--primary); }
-</style>
 
 <style>
 /* Comunes a todas las pestañas de TIC */

@@ -95,6 +95,7 @@ export const secretariaApi = {
   resumen: () => api.get('/secretaria/resumen'),
   ingresantes: () => api.get('/ingresantes'),
   revisar: (id, accion, observaciones) => api.post('/ingresantes/' + id + '/revision', { accion, observaciones }),
+  documento: (id, tipo) => pedir('GET', '/ingresantes/' + id + '/documentos/' + tipo, undefined, { archivo: true, espera: 30000 }),
   cursadas: (anio) => api.get('/cursadas?anio=' + anio),
   verificarCursada: (idInsc, estado, observaciones) =>
     api.patch('/inscripciones-materia/' + idInsc, { estado, observaciones }),
@@ -145,6 +146,23 @@ export const ticApi = {
   resetPassword: (datos) => api.post('/tic/passwords', datos),
   // pg_dump puede tardar: hasta 2 minutos
   backup: (claveTic) => pedir('POST', '/tic/backup', { clave_tic: claveTic }, { archivo: true, espera: 120000 }),
+}
+
+export const alumnoApi = {
+  yo: () => api.get('/alumno/yo'),
+  guardarDatos: (datos) => api.put('/alumno/datos', datos),
+  materias: () => api.get('/alumno/materias'),
+  disponibles: (idCarrera) => api.get('/alumno/materias-disponibles?id_carrera=' + idCarrera),
+  pedirMateria: (idMateria) => api.post('/alumno/materias', { id_materia: idMateria }),
+  mesas: () => api.get('/alumno/mesas'),
+  inscribirMesa: (idMesa) => api.post('/alumno/mesas/' + idMesa + '/inscripcion'),
+  constancia: (idMesa) => api.get('/alumno/mesas/' + idMesa + '/constancia'),
+  historial: () => api.get('/alumno/historial'),
+}
+
+export const publicoApi = {
+  carreras: () => api.get('/publico/carreras'),
+  inscribir: (datos) => api.post('/publico/inscripcion', datos),
 }
 
 export const catalogoApi = {

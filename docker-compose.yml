@@ -52,6 +52,10 @@ services:
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
       TIC_PASSWORD: ${TIC_PASSWORD}
+      INSCRIPCION_MATERIAS_HASTA: ${INSCRIPCION_MATERIAS_HASTA:-}
+    volumes:
+      # PDF que subían los ingresantes: ahora solo los ve Secretaría a través de la API
+      - ./backend/uploads:/data/uploads:ro
     # Sin puertos publicados: se accede solo a través del nginx del frontend (/api/v2/)
     depends_on:
       db:

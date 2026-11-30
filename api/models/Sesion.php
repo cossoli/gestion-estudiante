@@ -46,6 +46,18 @@ class Sesion extends ActiveRecord implements IdentityInterface
             ->one();
     }
 
+    /** Abre una sesión de 8 horas (igual que los logins del backend viejo) y devuelve el token */
+    public static function crear(string $rol, ?string $dni = null): string
+    {
+        static::deleteAll(['<', 'expira', new Expression('NOW()')]);
+        $s = new static([
+            'token' => bin2hex(random_bytes(32)), 'rol' => $rol, 'dni' => $dni,
+            'expira' => new Expression("NOW() + INTERVAL '8 hours'"),
+        ]);
+        $s->save(false);
+        return $s->token;
+    }
+
     public function getId()
     {
         return $this->token;

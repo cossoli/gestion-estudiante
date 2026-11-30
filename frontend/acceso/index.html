@@ -51,7 +51,7 @@
 
       <p class="text-sm text-muted text-center">
         ¿No te registraste todavía?
-        <a href="/inscripcion/" style="color:var(--primary);font-weight:600">Completá tu inscripción aquí.</a>
+        <a href="/app/inscripcion" style="color:var(--primary);font-weight:600">Completá tu inscripción aquí.</a>
       </p>
 
     </div>
@@ -60,9 +60,15 @@
 
 <script src="/app.js"></script>
 <script>
-// Si ya tiene sesión, ir al panel
-if (localStorage.getItem('estudiante_dni')) {
-  window.location.replace('/panel/');
+// El panel del alumno ahora es la app Vue (/app/alumno). Esta página solo inicia y cierra la sesión.
+const PANEL = '/app/alumno';
+
+if (new URLSearchParams(location.search).has('salir')) {
+  localStorage.removeItem('estudiante_dni');
+  localStorage.removeItem('ifdc_token_estudiante');
+  history.replaceState(null, '', location.pathname);
+} else if (localStorage.getItem('ifdc_token_estudiante')) {
+  location.replace(PANEL);
 }
 
 document.addEventListener('keydown', e => {
@@ -82,6 +88,7 @@ async function login() {
 
   setLoading(btn, true, 'Ingresando...');
   try {
+    // auth.js guarda el token (ifdc_token_estudiante) al recibir la respuesta
     const res  = await fetch(API + '/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -90,8 +97,7 @@ async function login() {
     });
     const data = await res.json();
     if (data.ok) {
-      localStorage.setItem('estudiante_dni', dni);
-      window.location.replace('/panel/');
+      location.replace(PANEL);
     } else {
       setStatus(status, data.error || 'DNI o contraseña incorrectos.', 'error');
     }

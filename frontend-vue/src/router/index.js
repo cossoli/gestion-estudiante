@@ -10,6 +10,13 @@ import DocenteView from '../views/docente/DocenteView.vue'
 import DocenteCursadasView from '../views/docente/DocenteCursadasView.vue'
 import DocenteFinalesView from '../views/docente/DocenteFinalesView.vue'
 import EstadisticasView from '../views/EstadisticasView.vue'
+import AlumnoView from '../views/alumno/AlumnoView.vue'
+import AlumnoMateriasView from '../views/alumno/AlumnoMateriasView.vue'
+import AlumnoFinalesView from '../views/alumno/AlumnoFinalesView.vue'
+import AlumnoHistorialView from '../views/alumno/AlumnoHistorialView.vue'
+import AlumnoDatosView from '../views/alumno/AlumnoDatosView.vue'
+import ConstanciaView from '../views/alumno/ConstanciaView.vue'
+import InscripcionView from '../views/alumno/InscripcionView.vue'
 import TicView from '../views/tic/TicView.vue'
 import TicIngresantesView from '../views/tic/TicIngresantesView.vue'
 import TicEstudiantesView from '../views/tic/TicEstudiantesView.vue'
@@ -33,6 +40,20 @@ const routes = [
   { path: '/docente/finales', name: 'docente-finales', component: DocenteFinalesView, meta: { titulo: 'Exámenes finales', rol: 'docente' } },
   { path: '/directivos', name: 'directivos', component: DirectivosView, meta: { titulo: 'Panel', rol: 'directivos' } },
   { path: '/directivos/estadisticas', name: 'estadisticas', component: EstadisticasView, meta: { titulo: 'Estadísticas', rol: 'directivos' } },
+  {
+    // Panel del alumno: pestañas como rutas hijas
+    path: '/alumno', component: AlumnoView, meta: { rol: 'estudiante' },
+    children: [
+      { path: '', redirect: { name: 'alumno-materias' } },
+      { path: 'materias', name: 'alumno-materias', component: AlumnoMateriasView, meta: { titulo: 'Mis materias' } },
+      { path: 'finales', name: 'alumno-finales', component: AlumnoFinalesView, meta: { titulo: 'Exámenes finales' } },
+      { path: 'historial', name: 'alumno-historial', component: AlumnoHistorialView, meta: { titulo: 'Historial académico' } },
+      { path: 'datos', name: 'alumno-datos', component: AlumnoDatosView, meta: { titulo: 'Mis datos' } },
+    ],
+  },
+  { path: '/alumno/constancia/:id(\\d+)', name: 'alumno-constancia', component: ConstanciaView, meta: { titulo: 'Comprobante de inscripción', rol: 'estudiante' } },
+  // Sin sesión: la inscripción de ingresantes
+  { path: '/inscripcion', name: 'inscripcion', component: InscripcionView, meta: { titulo: 'Inscripción', rol: 'estudiante', publico: true } },
   {
     // Panel TIC: pestañas como rutas hijas (el meta.rol del padre vale para todas)
     path: '/tic', component: TicView, meta: { rol: 'tic' },

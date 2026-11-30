@@ -62,6 +62,12 @@ controla el rol de cada controlador.
 | GET    | /tic/materias-pendientes · POST /tic/materias-pendientes/{id}/cargada | materias habilitadas a mano sin cargar (rol tic) |
 | GET/POST/PATCH | /tic/recursos[/{id}] · GET/DELETE /tic/reservas[/{id}] | catálogo de recursos y reservas (rol tic) |
 | POST   | /tic/passwords, /tic/backup | reseteo de contraseñas y backup .sql (rol tic + clave de TIC) |
+| GET    | /alumno/yo · PUT /alumno/datos | datos y estado del alumno; corregir la inscripción mientras está pendiente (rol estudiante) |
+| GET/POST | /alumno/materias, /alumno/materias-disponibles | materias del año y pedido de inscripción (rol estudiante) |
+| GET/POST | /alumno/mesas, /alumno/mesas/{id}/inscripcion, /alumno/mesas/{id}/constancia | finales y comprobante (rol estudiante) |
+| GET    | /alumno/historial | cursadas y finales con resultado (rol estudiante) |
+| GET    | /publico/carreras · POST /publico/inscripcion | inscripción de ingresantes, sin sesión |
+| GET    | /ingresantes/{id}/documentos/{dni\|titulo} | PDF viejos del ingresante (rol secretaria) |
 | GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
 
 Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.

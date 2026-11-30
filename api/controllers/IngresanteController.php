@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\components\Comportamientos;
+use app\models\DocumentoEstudiante;
 use app\models\Estudiante;
 use Yii;
 use yii\rest\Controller;
@@ -24,7 +25,7 @@ class IngresanteController extends Controller
 
     protected function verbs(): array
     {
-        return ['index' => ['GET'], 'revision' => ['POST']];
+        return ['index' => ['GET'], 'revision' => ['POST'], 'documento' => ['GET']];
     }
 
     public function actionIndex(): array
@@ -88,8 +89,22 @@ class IngresanteController extends Controller
             'pendiente' => $e->estaPendienteDeRevision(),
             'carreras' => $carreras,
             'observaciones' => $e->revision->observaciones_secretaria ?? null,
-            'pdf_dni' => $e->documentos->pdf_dni ?? null,
-            'pdf_titulo' => $e->documentos->pdf_titulo_secundario ?? null,
+            // Los PDF ya no son públicos: se piden con GET /ingresantes/{id}/documentos/{dni|titulo}
+            'pdf_dni' => !empty($e->documentos->pdf_dni),
+            'pdf_titulo' => !empty($e->documentos->pdf_titulo_secundario),
         ];
+    }
+
+    /** PDF que subió el ingresante (DNI o título), solo para Secretaría */
+    public function actionDocumento(int $id, string $tipo)
+    {
+        $doc = DocumentoEstudiante::findOne(['id_estudiante' => $id]);
+        $ruta = $doc ? ($tipo === 'dni' ? $doc->pdf_dni : ($tipo === 'titulo' ? $doc->pdf_titulo_secundario : null)) : null;
+        // La base guarda "uploads/archivo.pdf": solo se usa el nombre, nunca una ruta armada por el pedido
+        $archivo = $ruta ? rtrim(Yii::$app->params['uploadsDir'], '/') . '/' . basename($ruta) : null;
+        if (!$archivo || !is_file($archivo)) {
+            throw new NotFoundHttpException('No se encontró el archivo.');
+        }
+        return Yii::$app->response->sendFile($archivo, $tipo . '_' . $id . '.pdf', ['mimeType' => 'application/pdf', 'inline' => true]);
     }
 }

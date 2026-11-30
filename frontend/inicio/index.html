@@ -85,19 +85,12 @@
 
 <script src="/app.js"></script>
 <script>
-const dniGuardado = localStorage.getItem('estudiante_dni');
-if (dniGuardado) {
+// Alumno con la sesión iniciada: accesos directos a su panel
+if (localStorage.getItem('ifdc_token_estudiante')) {
   document.getElementById('headerNav').innerHTML = `
-    <span class="text-sm text-muted">DNI: ${esc(dniGuardado)}</span>
-    <a class="btn btn-secondary" href="/panel/">Mi panel</a>
-    <a class="btn btn-secondary" href="/inscripcion/">Mis datos</a>
-    <button class="btn btn-secondary" onclick="cerrarSesion()">Salir</button>
+    <a class="btn btn-secondary" href="/app/alumno">Mi panel</a>
+    <a class="btn btn-secondary" href="/acceso/?salir=1">Salir</a>
   `;
-}
-
-function cerrarSesion() {
-  localStorage.removeItem('estudiante_dni');
-  window.location.reload();
 }
 
 (async () => {

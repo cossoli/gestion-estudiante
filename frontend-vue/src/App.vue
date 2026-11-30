@@ -7,7 +7,7 @@ import { PANELES } from './api/paneles'
 const route = useRoute()
 const panel = computed(() => PANELES[route.meta.rol] ?? PANELES.secretaria)
 // Se recalcula al cambiar de pantalla (el router ya fijó el rol en el cliente)
-const conSesion = computed(() => route.matched.length > 0 && haySesion())
+const conSesion = computed(() => route.matched.length > 0 && (route.meta.publico || haySesion()))
 </script>
 
 <template>
@@ -21,7 +21,8 @@ const conSesion = computed(() => route.matched.length > 0 && haySesion())
         </div>
       </div>
       <nav class="header-nav">
-        <a class="btn btn-secondary" :href="panel.salir || panel.inicio">{{ panel.volver }}</a>
+        <a v-if="$route.meta.publico" class="btn btn-secondary" href="/inicio/">← Menú principal</a>
+        <a v-else class="btn btn-secondary" :href="panel.salir || panel.inicio">{{ panel.volver }}</a>
       </nav>
     </div>
   </header>

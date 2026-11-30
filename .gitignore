@@ -28,3 +28,8 @@ desktop.ini
 *.pre_libres
 *_backup_*.sql
 backup_*.sql
+
+# ── Copias de respaldo a mano (la historia ya queda en git) ──────
+*.bak
+*.bak[0-9]*
+*.bak_*

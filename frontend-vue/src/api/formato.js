@@ -27,8 +27,6 @@ export const RESULTADO_CURSADA = {
   aprobado: 'Aprobado (regular)', promocion: 'Promoción', desaprobado: 'Desaprobado', ausente: 'Ausente', abandono: 'Abandono',
 }
 
-// Los PDFs de inscripción todavía los guarda y sirve el backend anterior
-export const URL_ARCHIVOS = import.meta.env.VITE_URL_ARCHIVOS || 'https://svr2.pumpkinseed-broadnose.ts.net:8443/'
 
 export const ESTADO_INSCRIPCION = {
   pendiente_secretaria: { texto: 'Pendiente', clase: 'pill-pendiente' },
@@ -38,4 +36,27 @@ export const ESTADO_INSCRIPCION = {
   cargado_plataforma: { texto: 'En plataforma', clase: 'pill-cargado' },
   pendiente_validacion_email: { texto: 'Sin validar correo', clase: 'pill-pendiente' },
   inactivo: { texto: 'Inactivo', clase: 'pill-rechazado' },
+}
+
+// Cómo se le explica al alumno el estado de su inscripción
+export const ESTADO_PARA_ALUMNO = {
+  pendiente_secretaria: { tipo: 'info', texto: '⏳ Tu inscripción está siendo revisada por Secretaría.' },
+  observado_secretaria: { tipo: 'warn', texto: '📝 Secretaría hizo observaciones. Corregí tus datos en "Mis datos" y volvé a enviarlos.' },
+  rechazado_secretaria: { tipo: 'error', texto: '✕ Tu inscripción fue rechazada. Comunicate con Secretaría.' },
+  aprobado_secretaria: { tipo: 'ok', texto: '✓ Secretaría aprobó tu inscripción. Falta que TIC te dé de alta en la plataforma.' },
+  cargado_plataforma: { tipo: 'ok', texto: '✓ Estás dado/a de alta en la plataforma institucional.' },
+}
+
+export const RESULTADO_FINAL = {
+  aprobado: { texto: '✓ Aprobado', clase: 'pill-aprobado' },
+  reprobado: { texto: '✕ Reprobado', clase: 'pill-rechazado' },
+  ausente: { texto: 'Ausente', clase: 'pill-pendiente' },
+}
+
+export const RESULTADO_CURSADA_PILL = {
+  aprobado: { texto: '✓ Aprobada', clase: 'pill-aprobado' },
+  promocion: { texto: '★ Promoción', clase: 'pill-cargado' },
+  desaprobado: { texto: '✕ Desaprobada', clase: 'pill-rechazado' },
+  ausente: { texto: 'Ausente', clase: 'pill-pendiente' },
+  abandono: { texto: 'Abandono', clase: 'pill-rechazado' },
 }

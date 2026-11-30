@@ -1,4 +1,10 @@
 RewriteEngine On
+
+# Los PDF de los ingresantes ya no se sirven sueltos (Secretaría los ve por la API nueva),
+# y las copias index.php.bak* no se pueden descargar.
+RewriteRule (^|/)uploads/ - [F,L]
+RewriteRule \.bak - [F,L]
+
 RewriteCond %{REQUEST_FILENAME} !-f
 RewriteCond %{REQUEST_FILENAME} !-d
 RewriteRule ^ index.php [QSA,L]

@@ -22,8 +22,14 @@ use yii\db\ActiveRecord;
  */
 class InscripcionMesa extends ActiveRecord
 {
+    /** Nota mínima para aprobar un examen final (regla que usaba el acta de exámenes) */
+    public const NOTA_APROBACION = 6;
+
     public const ESCENARIO_CONDICION = 'condicion';
     public const ESCENARIO_RESULTADO = 'resultado';
+
+    /** true cuando desde el acta se deja una fila sin nota ni ausente (se borra el resultado) */
+    public bool $borrandoResultado = false;
 
     public static function tableName(): string
     {
@@ -45,7 +51,8 @@ class InscripcionMesa extends ActiveRecord
             ['estado_condicion', 'required', 'on' => self::ESCENARIO_CONDICION],
             ['estado_condicion', 'in', 'range' => ['pendiente', 'apto', 'no_apto']],
 
-            ['resultado', 'required', 'on' => self::ESCENARIO_RESULTADO, 'message' => 'Elegí un resultado.'],
+            ['resultado', 'required', 'on' => self::ESCENARIO_RESULTADO, 'message' => 'Elegí un resultado.',
+                'when' => fn($m) => !$m->borrandoResultado],
             ['resultado', 'in', 'range' => ['aprobado', 'reprobado', 'ausente']],
             ['nota_obtenida', 'default', 'value' => null],
             ['nota_obtenida', 'number', 'min' => 1, 'max' => 10,
@@ -55,6 +62,26 @@ class InscripcionMesa extends ActiveRecord
             ['obs_mesa', 'default', 'value' => null],
             ['obs_mesa', 'string', 'max' => 1000],
         ];
+    }
+
+    /**
+     * Carga la nota del acta: ausente, o una nota de la que sale el resultado (aprobado/reprobado).
+     * Con nota null y sin ausente, borra el resultado.
+     */
+    public function cargarNotaDeActa(?float $nota, bool $ausente): void
+    {
+        $this->scenario = self::ESCENARIO_RESULTADO;
+        if ($ausente) {
+            $this->resultado = 'ausente';
+            $this->nota_obtenida = null;
+        } elseif ($nota !== null) {
+            $this->nota_obtenida = $nota;
+            $this->resultado = $nota >= self::NOTA_APROBACION ? 'aprobado' : 'reprobado';
+        } else {
+            $this->resultado = null;
+            $this->nota_obtenida = null;
+            $this->borrandoResultado = true;
+        }
     }
 
     public function beforeSave($insert): bool

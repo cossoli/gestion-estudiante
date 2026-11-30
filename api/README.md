@@ -30,13 +30,15 @@ controla el rol de cada controlador.
 
 | Método | Ruta                          | Acción |
 |--------|-------------------------------|--------|
-| GET    | /mesas                        | listado (`anio`, `turno`, `id_carrera`, `condicion`, `solo_con_inscriptos=1`) |
+| GET    | /mesas                        | listado (`anio`, `turno`, `id_carrera`, `id_materia`, `condicion`, `solo_con_inscriptos=1`) |
 | GET    | /mesas/{id}                   | detalle |
 | POST   | /mesas                        | crear |
 | PUT/PATCH | /mesas/{id}                | editar |
 | DELETE | /mesas/{id}                   | eliminar (409 si tiene inscriptos) |
 | GET    | /mesas/{id}/inscriptos        | inscriptos |
+| PUT    | /mesas/{id}/notas             | acta de examen: guarda todas las notas juntas (aprueba con 6) |
 | PATCH  | /inscripciones-mesa/{id}      | verificar condición o cargar resultado |
+| GET    | /actas-cursado?id_materia&anio | acta de cursado con docentes y resumen |
 | GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
 
 Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.

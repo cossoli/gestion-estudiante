@@ -3,7 +3,7 @@
 Pantallas nuevas hechas con **Vue 3 + Vite**. Se compilan a `frontend/app/` y las sirve el mismo nginx del
 frontend en `https://.../app/...`. Hablan con la API Yii2 en `/api/v2/`.
 
-Por ahora: **Secretaría → Mesas de examen** (`/app/mesas`). La versión vieja (`/secretaria/mesas/`) sigue andando.
+Pantallas de Secretaría: **Mesas de examen** (`/app/mesas`), **Actas de exámenes** (`/app/actas-examen`) y **Actas de cursado** (`/app/actas-cursado`). Las direcciones viejas redirigen a estas.
 
 ## Desarrollo (en tu PC)
 

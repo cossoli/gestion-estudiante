@@ -43,6 +43,9 @@ async function pedir(metodo, ruta, cuerpo) {
 
   if (res.ok) return datos
 
+  if (res.status === 422 && datos && !Array.isArray(datos)) {
+    throw new ErrorApi(422, datos.message || 'Datos inválidos.', datos.errores || {})
+  }
   if (res.status === 422 && Array.isArray(datos)) {
     const campos = Object.fromEntries(datos.map((e) => [e.field, e.message]))
     throw new ErrorApi(422, 'Revisá los datos del formulario.', campos)
@@ -63,7 +66,9 @@ export const api = {
 
 // ── Endpoints ───────────────────────────────────────────────
 export const mesasApi = {
-  listar: () => api.get('/mesas'),
+  listar: (filtros = {}) => api.get('/mesas' + (Object.keys(filtros).length ? '?' + new URLSearchParams(filtros) : '')),
+  obtener: (id) => api.get('/mesas/' + id),
+  guardarNotas: (id, notas) => api.put('/mesas/' + id + '/notas', { notas }),
   crear: (mesa) => api.post('/mesas', mesa),
   editar: (id, mesa) => api.put('/mesas/' + id, mesa),
   cambiarActiva: (id, activa) => api.patch('/mesas/' + id, { activa }),
@@ -71,6 +76,10 @@ export const mesasApi = {
   inscriptos: (id) => api.get('/mesas/' + id + '/inscriptos'),
   verificarCondicion: (idInsc, estado) => api.patch('/inscripciones-mesa/' + idInsc, { estado_condicion: estado }),
   cargarResultado: (idInsc, datos) => api.patch('/inscripciones-mesa/' + idInsc, datos),
+}
+
+export const actasApi = {
+  cursado: (idMateria, anio) => api.get('/actas-cursado?' + new URLSearchParams({ id_materia: idMateria, anio })),
 }
 
 export const catalogoApi = {

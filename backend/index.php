@@ -1245,18 +1245,17 @@ if ($path === '/tic/nuevas-materias' && $_SERVER['REQUEST_METHOD'] === 'GET') {
         if (!$est) respond(['ok' => false, 'error' => 'Estudiante no encontrado.'], 404);
 
         $stmt = $pdo->prepare(
-            "SELECT mf.id_mesa, mf.turno, mf.anio, mf.fecha_mesa, mf.aula, mf.condicion,
+            "SELECT mf.id_mesa, mf.turno, mf.anio, mf.fecha_mesa, mf.hora_mesa, mf.aula, mf.condicion, mf.activa,
                     m.nombre_materia, c.nombre_carrera,
                     COALESCE(d.apellido || ', ' || d.nombre, '') AS docente_nombre,
-                    EXISTS(
-                        SELECT 1 FROM inscripciones_mesas im2
-                        WHERE im2.id_mesa = mf.id_mesa AND im2.id_estudiante = ?
-                    ) AS inscripto
+                    (im.id_inscripcion IS NOT NULL) AS inscripto
              FROM mesas_finales mf
              JOIN materias m ON m.id_materia = mf.id_materia
              JOIN carreras c ON c.id_carrera = m.id_carrera
              LEFT JOIN docentes d ON d.id_docente = mf.id_docente
-             WHERE mf.activa = TRUE
+             LEFT JOIN inscripciones_mesas im ON im.id_mesa = mf.id_mesa AND im.id_estudiante = ?
+             -- Mesas abiertas, y también las cerradas en las que el alumno está anotado y todavía no tiene nota
+             WHERE (mf.activa = TRUE OR (im.id_inscripcion IS NOT NULL AND im.resultado IS NULL))
                AND m.id_carrera IN (
                    SELECT id_carrera FROM estudiante_carreras WHERE id_estudiante = ?
                    UNION

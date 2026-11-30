@@ -506,24 +506,24 @@ async function cargarMesas() {
     const resultados = dataRes.resultados  || [];
 
     // Badge — mesas abiertas sin inscribir
-    const sinInscribir = mesas.filter(m => !m.inscripto).length;
+    const sinInscribir = mesas.filter(m => !m.inscripto && m.activa).length;
     const badge = document.getElementById('badgeFinales');
     if (sinInscribir > 0) { badge.textContent = sinInscribir; badge.style.display = 'inline'; }
     else badge.style.display = 'none';
 
-    const turnoLabel = { feb_mar: 'Feb - Mar', julio: 'Julio', nov_dic: 'Nov - Dic' };
+    const turnoLabel = { feb_mar: 'Feb - Mar', julio: 'Julio', septiembre: 'Septiembre', nov_dic: 'Nov - Dic' };
 
     let html = '';
 
     // ── Sección: Mesas abiertas ──
     html += `<div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--text-3);margin-bottom:10px">
-      Mesas abiertas para inscripción
+      Mesas abiertas y mis inscripciones
     </div>`;
 
     if (!mesas.length) {
       html += `<div class="empty-state" style="padding:24px">
         <div class="empty-state-icon">📝</div>
-        <p class="text-sm">No hay mesas abiertas para tus materias en este momento.</p>
+        <p class="text-sm">No hay mesas abiertas para tus materias ni inscripciones pendientes de rendir.</p>
       </div>`;
     } else {
       html += `<div class="grid" style="gap:10px;margin-bottom:24px">` +
@@ -534,13 +534,15 @@ async function cargarMesas() {
               <div class="text-sm text-muted" style="margin-top:3px">
                 ${esc(m.nombre_carrera)} · ${turnoLabel[m.turno] || m.turno} ${esc(String(m.anio))}
                 ${m.fecha_mesa ? ' · ' + formatearFecha(m.fecha_mesa) : ''}
+                ${m.hora_mesa && m.hora_mesa.slice(0, 5) !== '00:00' ? ' · ' + m.hora_mesa.slice(0, 5) + ' h' : ''}
                 ${m.aula ? ' · 📍 ' + esc(m.aula) : ''}
               </div>
               ${m.docente_nombre ? `<div class="text-sm text-muted">👤 ${esc(m.docente_nombre)}</div>` : ''}
             </div>
             <div style="flex-shrink:0">
               ${m.inscripto
-                ? '<span class="pill pill-aprobado">✓ Inscripto</span>'
+                ? '<span class="pill pill-aprobado">✓ Inscripto</span>' +
+                  (m.activa ? '' : '<div class="text-sm text-muted" style="margin-top:4px;text-align:right">Inscripción cerrada</div>')
                 : `<button class="btn btn-primary" style="padding:7px 16px;font-size:13px"
                     onclick="anotarseAMesa(${m.id_mesa}, '${esc(m.nombre_materia)}')">
                     Anotarme
@@ -639,7 +641,7 @@ async function cargarHistorial() {
     const cursadas  = dataCurs.cursadas  || [];
     const finales   = dataFin.resultados || [];
 
-    const turnoLabel = { feb_mar: 'Feb - Mar', julio: 'Julio', nov_dic: 'Nov - Dic' };
+    const turnoLabel = { feb_mar: 'Feb - Mar', julio: 'Julio', septiembre: 'Septiembre', nov_dic: 'Nov - Dic' };
 
     const resPillCurs = {
       aprobado:    '<span class="pill pill-aprobado">✓ Aprobado</span>',

@@ -1,5 +1,5 @@
 <?php
-// Misma base que el backend viejo (variables del .env de docker-compose)
+// Base PostgreSQL del sistema (variables del .env de docker-compose)
 $host = getenv('DB_HOST') ?: 'db';
 $name = getenv('DB_NAME') ?: 'ifdc';
 

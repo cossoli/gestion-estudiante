@@ -1,33 +1,36 @@
-# Sistema base IFDC
+# sysifdc — Sistema de Gestión Académica del IFDC Río Colorado
 
-## Qué trae
-- Acceso estudiante : ingresa con correo y contraseña, y si no tiene cuenta se da de alta.
-- Secretaría con acceso por contraseña única.
-- Área TIC con acceso por contraseña única.
-- Formulario de inscripción con PDFs de DNI y título secundario.
-- Aprobación desde Secretaría.
-- Pase automático a TIC cuando Secretaría aprueba.
-- Asignación automática de materias anuales y del 1° cuatrimestre según carrera y año.
+## Arquitectura
 
-## Claves demo
-- Secretaría: `Secre12456`
-- TIC: `Tic12456`
+| Parte | Carpeta | Contenedor |
+|-------|---------|------------|
+| API REST (Yii2 basic) | `api/` | `ifdc_api` (sin puertos publicados) |
+| Interfaz (Vue + Vite) | `frontend-vue/` → se compila a `frontend/app/` | servida por `ifdc_frontend` |
+| nginx (sitio y proxy de la API) | `frontend/nginx.conf` | `ifdc_frontend` (puerto 3000) |
+| Base PostgreSQL 16 | migraciones en `api/migrations/` | `ifdc_db` (solo 127.0.0.1:5432) |
 
-## Levantar
+- La app está en `/app/` (menú principal) y la API en `/api/v2/`.
+- Las direcciones viejas (`/inicio/`, `/acceso/`, `/secretaria/`, `/tic/`, `/docente/`, `/directivos/`...)
+  redirigen a su pantalla nueva desde `frontend/nginx.conf`.
+- Paneles: estudiante, secretaría, TIC, docente y directivos (`/app/ingresar/<panel>`).
+- Los PDF que subieron los ingresantes están en `backend/uploads/` del servidor (fuera de git) y la API
+  los lee en solo lectura.
+
+## Actualizar el servidor
+
 ```bash
-docker compose down -v --remove-orphans
-docker compose up --build
+git pull                                   # o git am con el parche
+docker compose up -d --build --remove-orphans
+docker exec -it ifdc_api php yii migrate   # si hay migraciones nuevas
 ```
 
-## URLs
-- Frontend: http://localhost:3000/inicio/
-- Backend salud: http://localhost:8080/health/
-- Estudiante: http://localhost:3000/acceso/
-- Alta de usuario: http://localhost:3000/alta-usuario/
-- Secretaría: http://localhost:3000/secretaria/
-- TIC: http://localhost:3000/tic/
+## Cambiar la interfaz
 
-## Notas
-- La validación de correo quedó simulada: al crear la cuenta se marca como validado para simplificar las pruebas.
-- Los PDFs se guardan dentro del contenedor backend en la carpeta `uploads/`.
-- Si cambiás la estructura de la base, usá `docker compose down -v` antes de volver a levantar.
+```bash
+cd frontend-vue
+npm install
+npm run dev     # desarrollo (manda /api/v2 al servidor)
+npm run build   # compila a frontend/app (se sube al repo)
+```
+
+Más detalles de la API (endpoints, autenticación, migraciones) en `api/README.md`.

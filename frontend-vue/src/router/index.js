@@ -26,12 +26,14 @@ import TicCuentasView from '../views/tic/TicCuentasView.vue'
 import IngresarView from '../views/acceso/IngresarView.vue'
 import RegistroDocenteView from '../views/acceso/RegistroDocenteView.vue'
 import SecretariaView from '../views/SecretariaView.vue'
+import InicioView from '../views/InicioView.vue'
 import { usarRol, haySesion } from '../api/cliente'
 import { PANELES, ROLES } from '../api/paneles'
 
 // Cada módulo que se migra a Vue suma su ruta acá.
 const routes = [
-  { path: '/', redirect: '/secretaria' },
+  // Menú principal (antes /inicio/)
+  { path: '/', name: 'inicio', component: InicioView, meta: { titulo: 'Inicio', publico: true, menuPrincipal: true } },
   // Inicio y cierre de sesión de cada panel (?salir=1 cierra la sesión)
   ...ROLES.map((rol) => ({
     path: '/ingresar/' + rol, name: 'ingresar-' + rol, component: IngresarView,

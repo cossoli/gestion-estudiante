@@ -10,7 +10,7 @@ use yii\rest\Controller;
 use yii\web\Response;
 
 /**
- * Inicio y cierre de sesión de todos los paneles (reemplaza los logins de backend/index.php).
+ * Inicio y cierre de sesión de todos los paneles.
  * Los tokens son los mismos de siempre (tabla `sesiones`, 8 horas).
  *
  * POST /auth/estudiante                     {dni, password}  → {token, dni}

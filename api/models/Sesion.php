@@ -9,8 +9,8 @@ use yii\web\IdentityInterface;
 /**
  * Sesión de un usuario logueado (tabla `sesiones`).
  *
- * Los tokens los sigue creando el login del backend actual (backend/index.php).
- * Acá solo se validan: la sesión es la identidad del usuario en Yii.
+ * Los tokens los crea AuthController al iniciar sesión (Sesion::crear) y acá se validan:
+ * la sesión es la identidad del usuario en Yii.
  *
  * @property string $token
  * @property string $rol   estudiante | docente | secretaria | tic | directivos
@@ -46,7 +46,7 @@ class Sesion extends ActiveRecord implements IdentityInterface
             ->one();
     }
 
-    /** Abre una sesión de 8 horas (igual que los logins del backend viejo) y devuelve el token */
+    /** Abre una sesión de 8 horas y devuelve el token */
     public static function crear(string $rol, ?string $dni = null): string
     {
         static::deleteAll(['<', 'expira', new Expression('NOW()')]);

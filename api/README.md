@@ -1,12 +1,8 @@
 # API sysifdc — Yii2
 
-Backend nuevo de sysifdc hecho con **Yii2** (template *basic*, usado solo como API REST).
-Convive con el backend viejo (`backend/index.php`): los módulos se pasan de a uno.
-
-| Ruta pública                  | Va a                          |
-|-------------------------------|-------------------------------|
-| `/api/v2/...`                 | este proyecto (contenedor `ifdc_api`) |
-| `https://...:8443/...`        | backend viejo (`ifdc_backend`) |
+Backend de sysifdc hecho con **Yii2** (template *basic*, usado solo como API REST).
+La interfaz es la app Vue de `frontend-vue/`. El nginx del frontend manda `/api/v2/...` a este
+proyecto (contenedor `ifdc_api`, sin puertos publicados).
 
 ## Estructura
 
@@ -22,7 +18,8 @@ api/
 
 ## Autenticación
 
-Los logins siguen en el backend viejo y guardan el token en la tabla `sesiones`.
+Los logins (`AuthController`: `POST /auth/estudiante`, `/auth/docente`, `/auth/secretaria`,
+`/auth/tic`, `/auth/directivos`, `POST /auth/salir`) guardan el token en la tabla `sesiones` (8 horas).
 `HttpBearerAuth` valida ese token (`models/Sesion.php` es la identidad) y `AccesoPorRol`
 controla el rol de cada controlador.
 
@@ -69,6 +66,8 @@ controla el rol de cada controlador.
 | GET    | /publico/carreras · POST /publico/inscripcion | inscripción de ingresantes, sin sesión |
 | GET    | /ingresantes/{id}/documentos/{dni\|titulo} | PDF viejos del ingresante (rol secretaria) |
 | GET    | /carreras, /carreras/{id}/materias, /docentes | listas para formularios |
+| POST   | /auth/registro-docente        | alta de docente, sin sesión |
+| GET    | /health                       | chequeo del servidor, sin sesión |
 
 Errores de validación: **422** con `[{ "field": "...", "message": "..." }]`.
 

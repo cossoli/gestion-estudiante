@@ -20,7 +20,7 @@ $config = [
             'charset' => 'UTF-8',
         ],
         'user' => [
-            // La identidad es la sesión (token) que crean los logins del backend actual
+            // La identidad es la sesión (token) que crea AuthController al iniciar sesión
             'identityClass' => 'app\models\Sesion',
             'enableSession' => false,
             'loginUrl' => null,

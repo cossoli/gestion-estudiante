@@ -15,7 +15,8 @@ class CatalogoController extends Controller
 {
     public function behaviors(): array
     {
-        return Comportamientos::api(['secretaria', 'tic', 'directivos']);
+        // docente: para "Agregar materia" en su panel
+        return Comportamientos::api(['secretaria', 'tic', 'directivos', 'docente']);
     }
 
     public function actionCarreras(): array

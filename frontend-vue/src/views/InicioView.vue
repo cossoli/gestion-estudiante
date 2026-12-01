@@ -40,7 +40,7 @@ onMounted(async () => {
     <span class="banner-pill">Inscripciones abiertas</span>
   </div>
 
-  <div class="menu-grid">
+  <div class="menu-grid inicio-grid">
     <RouterLink v-for="p in PANELES" :key="p.titulo" :to="p.a" class="menu-card" :class="'menu-card--' + p.color">
       <div class="menu-card-top" aria-hidden="true">{{ p.icono }}</div>
       <h3>{{ p.titulo }}</h3>
@@ -60,5 +60,11 @@ onMounted(async () => {
 <style scoped>
 .inicio-hero { margin-bottom: 22px; }
 .inicio-logo { width: 120px; height: auto; display: block; margin: 0 auto 14px; }
-@media (max-width: 600px) { .inicio-logo { width: 96px; } }
+.inicio-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* Nunca queda una tarjeta sola: 4 → 2 → 1 columnas */
+@media (max-width: 1100px) { .inicio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) {
+  .inicio-logo { width: 96px; }
+  .inicio-grid { grid-template-columns: 1fr; }
+}
 </style>

@@ -4,7 +4,7 @@ import { useRoute } from 'vue-router'
 import { PANELES, rutaSalir } from './api/paneles'
 
 // Logo servido por el nginx del sitio (no se empaqueta con Vite)
-const LOGO = '/assets/logo.png'
+const LOGO = '/assets/logo-320.png'
 const route = useRoute()
 const panel = computed(() => PANELES[route.meta.rol] ?? PANELES.secretaria)
 // El router ya manda a iniciar sesión si falta el token; acá solo se espera a que resuelva la ruta
@@ -53,4 +53,11 @@ const alumnoConSesion = computed(() => {
     <!-- key: cambiar de panel (p. ej. /ingresar/tic → /ingresar/docente) vuelve a montar la pantalla -->
     <RouterView v-if="lista" :key="$route.matched[0].path" />
   </main>
+
+  <footer class="pie-sitio">
+    <div class="pie-sitio-inner">
+      <span><strong>IFDC Río Colorado</strong> · Sistema de Gestión Académica</span>
+      <span>Ministerio de Educación y DD.HH. de Río Negro</span>
+    </div>
+  </footer>
 </template>

@@ -233,7 +233,7 @@ onMounted(() => { cargarFinales(); cargarCursadas() })
 .seccion { border-top: 4px solid #1b2e10; padding-top: 12px; }
 .miga { display: flex; align-items: center; gap: 12px; margin: 4px 0 8px; }
 .tarjetas { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin: 12px 0; }
-.tarjeta { background: #fff; border-left: 5px solid #4caf1a; padding: 12px 14px; border-radius: 6px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); display: flex; flex-direction: column; }
+.tarjeta { background: #fff; border: 1px solid var(--border); border-left: 5px solid var(--lima); padding: 12px 14px; border-radius: 0 6px 6px 0; display: flex; flex-direction: column; }
 .tarjeta b { font-size: 26px; color: #1b2e10; }
 .tarjeta span { font-size: 13px; color: #555; }
 .tarjeta.alerta { border-left-color: #f5a623; }

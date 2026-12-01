@@ -4,16 +4,18 @@
 import { ref, onMounted } from 'vue'
 
 const PANELES = [
-  { a: { name: 'ingresar-estudiante' }, color: 'lima', icono: '🎓', titulo: 'Estudiantes',
+  { a: { name: 'ingresar-estudiante' }, color: 'verde', icono: '🎓', titulo: 'Estudiantes',
     texto: 'Ingresá con tu DNI para completar tu inscripción, ver el estado de tu trámite y gestionar tus materias.' },
   { a: { name: 'ingresar-secretaria' }, color: 'naranja', icono: '📋', titulo: 'Secretaría',
     texto: 'Revisá ingresantes, verificá cursadas y gestioná las inscripciones a materias.' },
-  { a: { name: 'ingresar-tic' }, color: 'celeste', icono: '💻', titulo: 'Área TIC',
+  { a: { name: 'ingresar-tic' }, color: 'azul', icono: '💻', titulo: 'Área TIC',
     texto: 'Gestioná la carga de estudiantes aprobados en la plataforma institucional.' },
-  { a: { name: 'ingresar-docente' }, color: 'tierra', icono: '🧑‍🏫', titulo: 'Docentes',
+  { a: { name: 'ingresar-docente' }, color: 'lima', icono: '🧑‍🏫', titulo: 'Docentes',
     texto: 'Cargá resultados de cursadas y notas de exámenes finales de tus materias.' },
 ]
 
+// Logo servido por el nginx del sitio (no se empaqueta con Vite)
+const LOGO = '/assets/logo-320.png'
 const sinServidor = ref(false)
 
 onMounted(async () => {
@@ -27,26 +29,25 @@ onMounted(async () => {
 </script>
 
 <template>
+  <div class="page-hero text-center inicio-hero">
+    <img :src="LOGO" alt="Logo del IFDC Río Colorado" class="inicio-logo">
+    <h1>Gestión Académica</h1>
+    <p>Seleccioná tu acceso según tu rol en la institución.</p>
+  </div>
+
   <div class="page-banner">
     <strong>Ciclo lectivo 2026</strong>
     <span class="banner-pill">Inscripciones abiertas</span>
   </div>
 
-  <div class="page-hero text-center" style="margin-bottom: 8px">
-    <h1>Gestión Académica</h1>
-    <p>Seleccioná tu acceso según tu rol en la institución.</p>
-  </div>
-
   <div class="menu-grid">
     <RouterLink v-for="p in PANELES" :key="p.titulo" :to="p.a" class="menu-card" :class="'menu-card--' + p.color">
-      <div class="menu-card-top">{{ p.icono }}</div>
-      <div class="menu-card-body">
-        <h3>{{ p.titulo }}</h3>
-        <p>{{ p.texto }}</p>
-        <div class="menu-card-footer">
-          <span class="menu-card-go">Ingresar</span>
-          <span class="menu-card-arrow">→</span>
-        </div>
+      <div class="menu-card-top" aria-hidden="true">{{ p.icono }}</div>
+      <h3>{{ p.titulo }}</h3>
+      <p>{{ p.texto }}</p>
+      <div class="menu-card-footer">
+        <span class="menu-card-go">Ingresar</span>
+        <span class="menu-card-arrow">→</span>
       </div>
     </RouterLink>
   </div>
@@ -55,3 +56,9 @@ onMounted(async () => {
     <span>⚠</span><span>El servidor no responde. Algunos servicios pueden no estar disponibles.</span>
   </div>
 </template>
+
+<style scoped>
+.inicio-hero { margin-bottom: 22px; }
+.inicio-logo { width: 120px; height: auto; display: block; margin: 0 auto 14px; }
+@media (max-width: 600px) { .inicio-logo { width: 96px; } }
+</style>

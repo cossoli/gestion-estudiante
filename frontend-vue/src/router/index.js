@@ -96,8 +96,10 @@ router.beforeEach((to) => {
 })
 
 router.afterEach((to) => {
-  const panel = PANELES[to.meta.rol]?.nombre ?? 'IFDC'
-  document.title = (to.meta.titulo ? to.meta.titulo + ' — ' : '') + panel + ' IFDC'
+  // "Inicio — IFDC Río Colorado", "Mesas de examen — Secretaría IFDC"
+  const panel = PANELES[to.meta.rol]?.nombre
+  const sitio = to.meta.menuPrincipal || !panel ? 'IFDC Río Colorado' : panel + ' IFDC'
+  document.title = (to.meta.titulo ? to.meta.titulo + ' — ' : '') + sitio
 })
 
 export default router

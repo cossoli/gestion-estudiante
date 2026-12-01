@@ -56,9 +56,9 @@ const emit = defineEmits(['inscriptos', 'editar', 'alternar', 'eliminar'])
   border: 1.5px solid var(--border);
   border-radius: var(--radius);
   padding: 18px 20px;
-  transition: box-shadow 0.15s;
+  transition: border-color 0.15s;
 }
-.mesa-card:hover { box-shadow: var(--shadow); }
+.mesa-card:hover { border-color: var(--lima); }
 .mesa-card.activa { border-left: 4px solid var(--ok); }
 .mesa-card.inactiva { border-left: 4px solid var(--border-strong); opacity: 0.75; }
 .mesa-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 10px; }

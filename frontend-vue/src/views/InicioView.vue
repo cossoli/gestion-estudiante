@@ -2,6 +2,7 @@
 // Menú principal del sistema (antes frontend/inicio/index.html): un acceso por panel.
 // Directivos no tiene tarjeta: entran por /app/ingresar/directivos.
 import { ref, onMounted } from 'vue'
+import { sePuedeInstalar, instalar, esIOS, yaInstalada } from '../pwa'
 
 const PANELES = [
   { a: { name: 'ingresar-estudiante' }, color: 'verde', icono: '🎓', titulo: 'Estudiantes',
@@ -52,6 +53,17 @@ onMounted(async () => {
     </RouterLink>
   </div>
 
+  <div v-if="sePuedeInstalar" class="instalar">
+    <div>
+      <strong>Instalá la app en tu celular</strong>
+      <span>Abrila desde la pantalla de inicio, como cualquier aplicación.</span>
+    </div>
+    <button class="btn btn-primary" @click="instalar">Instalar</button>
+  </div>
+  <p v-else-if="esIOS && !yaInstalada" class="instalar-ios text-sm text-muted">
+    Para instalarla en iPhone: tocá <strong>Compartir</strong> y después <strong>Agregar a inicio</strong>.
+  </p>
+
   <div v-if="sinServidor" class="alert alert-warn" style="margin-top: 24px">
     <span>⚠</span><span>El servidor no responde. Algunos servicios pueden no estar disponibles.</span>
   </div>
@@ -62,6 +74,13 @@ onMounted(async () => {
 .inicio-logo { width: 120px; height: auto; display: block; margin: 0 auto 14px; }
 .inicio-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 /* Nunca queda una tarjeta sola: 4 → 2 → 1 columnas */
+.instalar {
+  margin-top: 20px; padding: 14px 18px; border: 1px solid var(--lima); border-radius: var(--radius);
+  background: var(--lima-claro); display: flex; align-items: center; justify-content: space-between; gap: 14px;
+}
+.instalar strong { display: block; color: var(--verde-oscuro); }
+.instalar span { font-size: 14px; color: var(--text-2); }
+.instalar-ios { margin-top: 18px; text-align: center; }
 @media (max-width: 1100px) { .inicio-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) {
   .inicio-logo { width: 96px; }

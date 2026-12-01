@@ -407,8 +407,9 @@ tbody tr:hover { background: #f8faf6; }
 }
 .menu-card-go { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
 
-.menu-card--verde   { background: var(--rn-verde); }
-.menu-card--lima    { background: var(--lima); }
+.menu-card--verde   { background: var(--rn-verde); color: var(--verde-oscuro) !important; }
+.menu-card--verde .menu-card-footer { border-top-color: rgba(27, 46, 16, .3); }
+.menu-card--lima    { background: var(--lima-oscuro); }
 .menu-card--azul    { background: var(--rn-azul); }
 .menu-card--naranja { background: var(--naranja); color: var(--verde-oscuro) !important; }
 .menu-card--naranja .menu-card-footer { border-top-color: rgba(27, 46, 16, .3); }
@@ -416,7 +417,7 @@ tbody tr:hover { background: #f8faf6; }
 /* Franja del menú principal */
 .page-banner {
   background: var(--rn-verde);
-  color: #fff;
+  color: var(--verde-oscuro);
   padding: 16px 24px;
   border-radius: var(--radius-sm);
   display: flex; align-items: center; justify-content: center; gap: 14px;

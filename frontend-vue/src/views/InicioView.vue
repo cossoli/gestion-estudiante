@@ -37,7 +37,7 @@ onMounted(async () => {
   </div>
 
   <div class="page-banner">
-    <strong>Ciclo lectivo 2026</strong>
+    <strong>Ciclo lectivo 2027</strong>
     <span class="banner-pill">Inscripciones abiertas</span>
   </div>
 

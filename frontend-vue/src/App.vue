@@ -1,13 +1,12 @@
 <script setup>
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { haySesion } from './api/cliente'
-import { PANELES } from './api/paneles'
+import { PANELES, rutaSalir } from './api/paneles'
 
 const route = useRoute()
 const panel = computed(() => PANELES[route.meta.rol] ?? PANELES.secretaria)
-// Se recalcula al cambiar de pantalla (el router ya fijó el rol en el cliente)
-const conSesion = computed(() => route.matched.length > 0 && (route.meta.publico || haySesion()))
+// El router ya manda a iniciar sesión si falta el token; acá solo se espera a que resuelva la ruta
+const lista = computed(() => route.matched.length > 0)
 </script>
 
 <template>
@@ -22,20 +21,17 @@ const conSesion = computed(() => route.matched.length > 0 && (route.meta.publico
       </div>
       <nav class="header-nav">
         <a v-if="$route.meta.publico" class="btn btn-secondary" href="/inicio/">← Menú principal</a>
-        <a v-else class="btn btn-secondary" :href="panel.salir || panel.inicio">{{ panel.volver }}</a>
+        <template v-else-if="$route.meta.inicioPanel">
+          <RouterLink class="btn btn-secondary" :to="rutaSalir($route.meta.rol)">Salir</RouterLink>
+          <a class="btn btn-secondary" href="/inicio/">Menú</a>
+        </template>
+        <RouterLink v-else class="btn btn-secondary" :to="panel.volverA">{{ panel.volver }}</RouterLink>
       </nav>
     </div>
   </header>
 
   <main>
-    <div v-if="!conSesion" class="card card-sm">
-      <div class="alert alert-warn">
-        <span>⚠</span>
-        <span>Sesión no iniciada.
-          <a :href="panel.inicio" style="color: var(--warn); font-weight: 700">Ingresá desde el panel de {{ panel.nombre }}.</a>
-        </span>
-      </div>
-    </div>
-    <RouterView v-else />
+    <!-- key: cambiar de panel (p. ej. /ingresar/tic → /ingresar/docente) vuelve a montar la pantalla -->
+    <RouterView v-if="lista" :key="$route.matched[0].path" />
   </main>
 </template>

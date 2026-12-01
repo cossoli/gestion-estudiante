@@ -51,7 +51,9 @@ services:
       DB_NAME: ${DB_NAME}
       DB_USER: ${DB_USER}
       DB_PASS: ${DB_PASS}
+      SECRETARIA_PASSWORD: ${SECRETARIA_PASSWORD}
       TIC_PASSWORD: ${TIC_PASSWORD}
+      DIRECTIVOS_PASSWORD: ${DIRECTIVOS_PASSWORD}
       INSCRIPCION_MATERIAS_HASTA: ${INSCRIPCION_MATERIAS_HASTA:-}
     volumes:
       # PDF que subían los ingresantes: ahora solo los ve Secretaría a través de la API

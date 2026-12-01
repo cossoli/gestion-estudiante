@@ -51,7 +51,7 @@ async function enviar() {
       <p>Completá tus datos. Después Secretaría revisa la inscripción y TIC te da de alta en la plataforma.</p>
     </div>
     <div class="alert alert-info" style="margin-bottom: 16px">
-      <span>ℹ</span><span>¿Ya te inscribiste? <a href="/acceso/">Ingresá con tu DNI</a> para ver el estado o corregir tus datos.</span>
+      <span>ℹ</span><span>¿Ya te inscribiste? <RouterLink :to="{ name: 'ingresar-estudiante' }">Ingresá con tu DNI</RouterLink> para ver el estado o corregir tus datos.</span>
     </div>
     <div class="card">
       <FormInscripcion v-model="datos" :errores="errores" :enviando="enviando" @enviar="enviar" />

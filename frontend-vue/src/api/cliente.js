@@ -25,6 +25,28 @@ export function haySesion() {
   return !!token()
 }
 
+export function guardarToken(rol, t) {
+  try { localStorage.setItem('ifdc_token_' + rol, t) } catch { /* modo privado */ }
+}
+
+/** Borra la sesión del navegador (y las marcas de las páginas viejas de antes del token) */
+export function borrarToken(rol) {
+  try {
+    localStorage.removeItem('ifdc_token_' + rol)
+    if (rol === 'estudiante') localStorage.removeItem('estudiante_dni')
+    if (rol === 'docente') { localStorage.removeItem('docente_auth'); localStorage.removeItem('docente_data') }
+    sessionStorage.removeItem({ secretaria: 'sec_auth', tic: 'tic_auth', directivos: 'dir_auth' }[rol] || '_')
+  } catch { /* modo privado */ }
+}
+
+/** Token vencido o inválido: se borra y se manda a iniciar sesión, volviendo después a esta pantalla */
+function sesionVencida() {
+  borrarToken(rolActual)
+  if (location.pathname.startsWith('/app/ingresar/')) return
+  const volver = location.pathname.replace(/^\/app/, '') + location.search
+  location.assign('/app/ingresar/' + rolActual + '?' + new URLSearchParams({ volver, vencida: 1 }))
+}
+
 async function pedir(metodo, ruta, cuerpo, { archivo = false, espera = 10000 } = {}) {
   const headers = { Accept: 'application/json' }
   const t = token()
@@ -60,6 +82,9 @@ async function pedir(metodo, ruta, cuerpo, { archivo = false, espera = 10000 } =
     throw new ErrorApi(422, 'Revisá los datos del formulario.', campos)
   }
   if (res.status === 401) {
+    // Login con datos incorrectos: no es una sesión vencida
+    if (datos?.credenciales) throw new ErrorApi(401, datos.message)
+    sesionVencida()
     throw new ErrorApi(401, 'La sesión venció. Volvé a iniciar sesión.')
   }
   throw new ErrorApi(res.status, datos?.message || 'Error del servidor (' + res.status + ').')
@@ -162,6 +187,7 @@ export const alumnoApi = {
 
 export const publicoApi = {
   carreras: () => api.get('/publico/carreras'),
+  materias: (idCarrera) => api.get('/publico/carreras/' + idCarrera + '/materias'),
   inscribir: (datos) => api.post('/publico/inscripcion', datos),
 }
 
@@ -169,4 +195,11 @@ export const catalogoApi = {
   carreras: () => api.get('/carreras'),
   materias: (idCarrera) => api.get('/carreras/' + idCarrera + '/materias'),
   docentes: () => api.get('/docentes'),
+}
+
+export const authApi = {
+  // estudiante y docente: {dni, password}; secretaria, tic y directivos: {password}
+  ingresar: (rol, datos) => api.post('/auth/' + rol, datos),
+  salir: () => api.post('/auth/salir'),
+  registrarDocente: (datos) => api.post('/auth/registro-docente', datos),
 }

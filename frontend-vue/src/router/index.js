@@ -23,12 +23,22 @@ import TicEstudiantesView from '../views/tic/TicEstudiantesView.vue'
 import TicMateriasView from '../views/tic/TicMateriasView.vue'
 import TicRecursosView from '../views/tic/TicRecursosView.vue'
 import TicCuentasView from '../views/tic/TicCuentasView.vue'
-import { usarRol } from '../api/cliente'
-import { PANELES } from '../api/paneles'
+import IngresarView from '../views/acceso/IngresarView.vue'
+import RegistroDocenteView from '../views/acceso/RegistroDocenteView.vue'
+import SecretariaView from '../views/SecretariaView.vue'
+import { usarRol, haySesion } from '../api/cliente'
+import { PANELES, ROLES } from '../api/paneles'
 
 // Cada módulo que se migra a Vue suma su ruta acá.
 const routes = [
-  { path: '/', redirect: '/mesas' },
+  { path: '/', redirect: '/secretaria' },
+  // Inicio y cierre de sesión de cada panel (?salir=1 cierra la sesión)
+  ...ROLES.map((rol) => ({
+    path: '/ingresar/' + rol, name: 'ingresar-' + rol, component: IngresarView,
+    meta: { titulo: 'Ingresar', rol, publico: true },
+  })),
+  { path: '/docente/registro', name: 'docente-registro', component: RegistroDocenteView, meta: { titulo: 'Registro', rol: 'docente', publico: true } },
+  { path: '/secretaria', name: 'secretaria', component: SecretariaView, meta: { titulo: 'Inicio', rol: 'secretaria', inicioPanel: true } },
   { path: '/mesas', name: 'mesas', component: MesasView, meta: { titulo: 'Mesas de examen', rol: 'secretaria' } },
   { path: '/actas-examen', name: 'actas-examen', component: ActaExamenView, meta: { titulo: 'Actas de exámenes', rol: 'secretaria' } },
   { path: '/actas-cursado', name: 'actas-cursado', component: ActaCursadoView, meta: { titulo: 'Actas de cursado', rol: 'secretaria' } },
@@ -75,7 +85,12 @@ const router = createRouter({
 })
 
 router.beforeEach((to) => {
-  usarRol(to.meta.rol || 'secretaria')
+  const rol = to.meta.rol || 'secretaria'
+  usarRol(rol)
+  // Sin sesión en ese panel: a iniciar sesión, y después de vuelta a esta pantalla
+  if (to.matched.length && !to.meta.publico && !haySesion()) {
+    return { name: 'ingresar-' + rol, query: { volver: to.fullPath } }
+  }
 })
 
 router.afterEach((to) => {

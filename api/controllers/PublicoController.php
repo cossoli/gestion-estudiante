@@ -3,6 +3,7 @@
 namespace app\controllers;
 
 use app\models\Carrera;
+use app\models\Materia;
 use app\models\forms\InscripcionForm;
 use Yii;
 use yii\filters\ContentNegotiator;
@@ -13,6 +14,7 @@ use yii\web\Response;
  * Lo que se usa sin iniciar sesión.
  *
  * GET  /publico/carreras     todas las carreras, con `activa` (inscripción abierta o cupo cerrado)
+ * GET  /publico/carreras/{id}/materias  materias activas de una carrera (registro de docentes)
  * POST /publico/inscripcion  alta de un ingresante; devuelve el token para entrar a su panel
  */
 class PublicoController extends Controller
@@ -29,12 +31,21 @@ class PublicoController extends Controller
 
     protected function verbs(): array
     {
-        return ['carreras' => ['GET'], 'inscripcion' => ['POST']];
+        return ['carreras' => ['GET'], 'materias' => ['GET'], 'inscripcion' => ['POST']];
     }
 
     public function actionCarreras(): array
     {
         return Carrera::find()->select(['id_carrera', 'nombre_carrera', 'activa'])->orderBy('nombre_carrera')->asArray()->all();
+    }
+
+    public function actionMaterias(int $id): array
+    {
+        return Materia::find()
+            ->select(['id_materia', 'nombre_materia', 'codigo_materia', 'formato', 'cuatrimestre', 'anio_plan'])
+            ->where(['id_carrera' => $id, 'activa' => true])
+            ->orderBy(['anio_plan' => SORT_ASC, 'nombre_materia' => SORT_ASC])
+            ->asArray()->all();
     }
 
     public function actionInscripcion()

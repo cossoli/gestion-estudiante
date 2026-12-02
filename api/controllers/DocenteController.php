@@ -163,14 +163,29 @@ class DocenteController extends Controller
     public function actionMesas(): array
     {
         return Mesa::find()->conTotales()->with(['materia.carrera'])
-            ->where(['mesas_finales.id_docente' => $this->yo()->id_docente])
+            ->where($this->condicionMisMesas())
             ->orderBy(new \yii\db\Expression('mesas_finales.anio DESC, mesas_finales.fecha_mesa DESC NULLS LAST'))
             ->all();
     }
 
+    /**
+     * Mesas que el docente puede ver y calificar: las que tiene como titular
+     * y las de cualquier materia que dicta (una materia puede tener varios docentes).
+     */
+    private function condicionMisMesas(): array
+    {
+        $idDocente = $this->yo()->id_docente;
+        return ['or',
+            ['mesas_finales.id_docente' => $idDocente],
+            ['mesas_finales.id_materia' => (new Query())->select('id_materia')
+                ->from('docente_materias')->where(['id_docente' => $idDocente])],
+        ];
+    }
+
     private function miMesa(int $idMesa): Mesa
     {
-        $mesa = Mesa::findOne(['id_mesa' => $idMesa, 'id_docente' => $this->yo()->id_docente]);
+        $mesa = Mesa::find()->where(['mesas_finales.id_mesa' => $idMesa])
+            ->andWhere($this->condicionMisMesas())->one();
         if ($mesa === null) {
             throw new NotFoundHttpException('Mesa no encontrada entre las tuyas.');
         }

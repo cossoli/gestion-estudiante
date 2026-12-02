@@ -36,10 +36,10 @@ onMounted(async () => {
     <p>Seleccioná tu acceso según tu rol en la institución.</p>
   </div>
 
-  <div class="page-banner">
+  <RouterLink to="/inscripcion" class="page-banner banner-link">
     <strong>Ciclo lectivo 2027</strong>
     <span class="banner-pill">Inscripciones abiertas</span>
-  </div>
+  </RouterLink>
 
   <div class="menu-grid inicio-grid">
     <RouterLink v-for="p in PANELES" :key="p.titulo" :to="p.a" class="menu-card" :class="'menu-card--' + p.color">
@@ -86,4 +86,9 @@ onMounted(async () => {
   .inicio-logo { width: 96px; }
   .inicio-grid { grid-template-columns: 1fr; }
 }
+</style>
+
+<style scoped>
+.banner-link { text-decoration: none; color: inherit; cursor: pointer; transition: filter .15s; }
+.banner-link:hover { filter: brightness(0.95); }
 </style>

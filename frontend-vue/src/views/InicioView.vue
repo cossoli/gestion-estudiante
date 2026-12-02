@@ -92,3 +92,14 @@ onMounted(async () => {
 .banner-link { text-decoration: none; color: inherit; cursor: pointer; transition: filter .15s; }
 .banner-link:hover { filter: brightness(0.95); }
 </style>
+
+<style scoped>
+.menu-card--azul,
+.menu-card--azul:hover,
+.menu-card--azul:focus,
+.menu-card--azul:active,
+.menu-card--azul:visited,
+.menu-card--azul * {
+  color: #000 !important;
+}
+</style>

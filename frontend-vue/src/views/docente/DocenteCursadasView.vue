@@ -44,8 +44,9 @@ watch([periodo, anio], cargar)
 async function guardar(alumno) {
   const resultado = elegido.value[alumno.id_inscripcion_materia]
   try {
-    await docenteApi.resultadoCursada(alumno.id_inscripcion_materia, resultado)
+    const act = await docenteApi.resultadoCursada(alumno.id_inscripcion_materia, resultado)
     alumno.resultado = resultado
+    alumno.cargado_por = act?.cargado_por ?? alumno.cargado_por
     guardado.value = { ...guardado.value, [alumno.id_inscripcion_materia]: true }
     setTimeout(() => { guardado.value = { ...guardado.value, [alumno.id_inscripcion_materia]: false } }, 2000)
   } catch (e) {
@@ -95,6 +96,7 @@ async function guardar(alumno) {
                   <option value="">— Sin resultado —</option>
                   <option v-for="(texto, clave) in RESULTADO_CURSADA" :key="clave" :value="clave">{{ texto }}</option>
                 </select>
+                <div v-if="a.resultado && a.cargado_por" class="td-sub">Cargó: {{ a.cargado_por }}</div>
               </td>
               <td>
                 <button class="btn btn-primary chico" :disabled="!elegido[a.id_inscripcion_materia] || elegido[a.id_inscripcion_materia] === a.resultado"

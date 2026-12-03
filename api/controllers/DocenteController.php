@@ -129,12 +129,12 @@ class DocenteController extends Controller
         $anio = (int) $req->get('anio', date('Y'));
         $this->exigirMateria($idMateria);
 
-        $ultima = (new Query())->select('c.resultado')->from(['c' => Cursada::tableName()])
+        $ultima = (new Query())->select(['c.resultado', 'c.cargado_por'])->from(['c' => Cursada::tableName()])
             ->where('c.id_estudiante = im.id_estudiante AND c.id_materia = im.id_materia AND c.anio_cursada = im.anio_lectivo')
             ->orderBy(new \yii\db\Expression('(c.resultado IS NULL), c.fecha_resultado DESC NULLS LAST, c.id_cursada DESC'))->limit(1);
 
         return (new Query())
-            ->select(['im.id_inscripcion_materia', 'e.apellido', 'e.nombre', 'e.dni', 'e.correo', 'resultado' => 'cu.resultado'])
+            ->select(['im.id_inscripcion_materia', 'e.apellido', 'e.nombre', 'e.dni', 'e.correo', 'resultado' => 'cu.resultado', 'cargado_por' => 'cu.cargado_por'])
             ->from(['im' => InscripcionMateria::tableName()])
             ->innerJoin(['e' => 'estudiantes'], 'e.id_estudiante = im.id_estudiante')
             ->join('LEFT JOIN LATERAL', ['cu' => $ultima], 'TRUE')
@@ -154,8 +154,8 @@ class DocenteController extends Controller
         if (!in_array($resultado, Cursada::RESULTADOS, true)) {
             throw new BadRequestHttpException('Resultado inválido.');
         }
-        $insc->cargarResultado($resultado);
-        return ['id_inscripcion_materia' => $id, 'resultado' => $resultado];
+        $cursada = $insc->cargarResultado($resultado);
+        return ['id_inscripcion_materia' => $id, 'resultado' => $resultado, 'cargado_por' => $cursada->cargado_por];
     }
 
     // ── Finales ───────────────────────────────────────────────

@@ -114,6 +114,7 @@ const RESULTADO = { aprobado: ['Aprobado', 'pill-aprobado'], reprobado: ['Reprob
               <span v-if="i.resultado" class="pill" :class="RESULTADO[i.resultado][1]">{{ RESULTADO[i.resultado][0] }}</span>
               <b v-if="i.nota_obtenida != null"> {{ i.nota_obtenida }}</b>
               <span v-if="!i.resultado" class="text-muted">—</span>
+              <div v-if="i.resultado && i.cargado_por" class="td-sub">Cargó: {{ i.cargado_por }}</div>
             </td>
             <td>
               <div v-if="i.estado_condicion === 'apto'" class="carga">

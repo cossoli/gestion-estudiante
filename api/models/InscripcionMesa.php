@@ -3,6 +3,7 @@
 namespace app\models;
 
 use yii\db\ActiveRecord;
+use yii\db\Expression;
 
 /**
  * Inscripción de un estudiante a una mesa (tabla `inscripciones_mesas`).
@@ -89,6 +90,10 @@ class InscripcionMesa extends ActiveRecord
         if ($this->isAttributeChanged('estado_condicion')) {
             $this->condicion_verificada = $this->estado_condicion !== 'pendiente';
         }
+        if ($this->isAttributeChanged('resultado', false) || $this->isAttributeChanged('nota_obtenida', false)) {
+            $this->cargado_por = $this->resultado === null ? null : Sesion::quienEsActual();
+            $this->fecha_carga = $this->resultado === null ? null : new Expression('NOW()');
+        }
         return parent::beforeSave($insert);
     }
 
@@ -101,6 +106,8 @@ class InscripcionMesa extends ActiveRecord
             'resultado',
             'nota_obtenida' => fn() => $this->nota_obtenida === null ? null : (float) $this->nota_obtenida,
             'obs_mesa',
+            'cargado_por',
+            'fecha_carga',
             'apellido' => fn() => $this->estudiante->apellido ?? null,
             'nombre' => fn() => $this->estudiante->nombre ?? null,
             'dni' => fn() => $this->estudiante->dni ?? null,

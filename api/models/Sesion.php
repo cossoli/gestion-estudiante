@@ -2,6 +2,7 @@
 
 namespace app\models;
 
+use Yii;
 use yii\db\ActiveRecord;
 use yii\db\Expression;
 use yii\web\IdentityInterface;
@@ -71,6 +72,24 @@ class Sesion extends ActiveRecord implements IdentityInterface
     public function validateAuthKey($authKey)
     {
         return false;
+    }
+
+    /**
+     * Texto para registrar quién hizo una carga: el docente con su nombre,
+     * o el panel (Secretaría, TIC, Directivos). Null si no hay sesión (p. ej. consola).
+     */
+    public static function quienEsActual(): ?string
+    {
+        if (!Yii::$app->has('user') || Yii::$app->user->isGuest) {
+            return null;
+        }
+        /** @var self $sesion */
+        $sesion = Yii::$app->user->identity;
+        if ($sesion->rol === 'docente') {
+            $docente = Docente::deSesion($sesion);
+            return $docente ? $docente->getNombreCompleto() : 'Docente';
+        }
+        return ['secretaria' => 'Secretaría', 'tic' => 'TIC', 'directivos' => 'Directivos'][$sesion->rol] ?? $sesion->rol;
     }
 
     public function tieneRol(string ...$roles): bool

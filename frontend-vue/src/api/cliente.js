@@ -121,6 +121,8 @@ export const secretariaApi = {
   ingresantes: () => api.get('/ingresantes'),
   revisar: (id, accion, observaciones) => api.post('/ingresantes/' + id + '/revision', { accion, observaciones }),
   documento: (id, tipo) => pedir('GET', '/ingresantes/' + id + '/documentos/' + tipo, undefined, { archivo: true, espera: 30000 }),
+  agregarCarrera: (id, datos) => api.post('/ingresantes/' + id + '/carreras', datos),
+  quitarCarrera: (id, idCarrera) => api.del('/ingresantes/' + id + '/carreras/' + idCarrera),
   cursadas: (anio) => api.get('/cursadas?anio=' + anio),
   verificarCursada: (idInsc, estado, observaciones) =>
     api.patch('/inscripciones-materia/' + idInsc, { estado, observaciones }),

@@ -4,7 +4,7 @@ import ModalBase from '../components/ModalBase.vue'
 import ModalConfirmar from '../components/ModalConfirmar.vue'
 import ModalObservaciones from '../components/ModalObservaciones.vue'
 import ModalCorreo from '../components/ModalCorreo.vue'
-import { secretariaApi } from '../api/cliente'
+import { secretariaApi, catalogoApi } from '../api/cliente'
 import { correoInscripcion } from '../api/correo'
 import { ESTADO_INSCRIPCION, fechaAR } from '../api/formato'
 
@@ -80,6 +80,50 @@ async function ejecutar(observaciones = '', conCorreo = false) {
   }
 }
 
+function reemplazarEnLista(actualizado) {
+  const i = ingresantes.value.findIndex((r) => r.id_estudiante === actualizado.id_estudiante)
+  if (i >= 0) ingresantes.value[i] = actualizado
+  if (ficha.value?.id_estudiante === actualizado.id_estudiante) ficha.value = actualizado
+}
+
+// ── Otro profesorado para un alumno ya inscripto ──
+const carreras = ref([])
+const nuevaCarrera = ref({ id_carrera: '', anio_actual: 1, anio_cohorte: new Date().getFullYear() })
+const errorCarrera = ref('')
+const otrasCarreras = computed(() =>
+  carreras.value.filter((c) => !ficha.value?.carreras.some((fc) => fc.id_carrera === c.id_carrera)))
+
+async function abrirFicha(r) {
+  ficha.value = r
+  errorCarrera.value = ''
+  nuevaCarrera.value = { id_carrera: '', anio_actual: 1, anio_cohorte: new Date().getFullYear() }
+  if (!carreras.value.length) {
+    try { carreras.value = await catalogoApi.carreras() } catch (e) { errorCarrera.value = e.message }
+  }
+}
+
+async function agregarCarrera() {
+  errorCarrera.value = ''
+  const c = carreras.value.find((x) => x.id_carrera === nuevaCarrera.value.id_carrera)
+  if (!c || !confirm(`¿Agregar ${c.nombre_carrera} a ${nombreDe(ficha.value)}?`)) return
+  try {
+    reemplazarEnLista(await secretariaApi.agregarCarrera(ficha.value.id_estudiante, nuevaCarrera.value))
+    nuevaCarrera.value = { id_carrera: '', anio_actual: 1, anio_cohorte: new Date().getFullYear() }
+  } catch (e) {
+    errorCarrera.value = e.message
+  }
+}
+
+async function quitarCarrera(c) {
+  errorCarrera.value = ''
+  if (!confirm(`¿Quitar ${c.nombre_carrera} a ${nombreDe(ficha.value)}?`)) return
+  try {
+    reemplazarEnLista(await secretariaApi.quitarCarrera(ficha.value.id_estudiante, c.id_carrera))
+  } catch (e) {
+    errorCarrera.value = e.message
+  }
+}
+
 function prepararCorreo(r) {
   correo.value = { para: r.correo, correo: correoInscripcion(nombreDe(r), r.estado_general, r.observaciones) }
 }
@@ -121,7 +165,7 @@ function prepararCorreo(r) {
         <tbody>
           <tr v-for="r in filtrados" :key="r.id_estudiante">
             <td>
-              <button class="enlace td-name" @click="ficha = r">{{ r.apellido }}, {{ r.nombre }}</button>
+              <button class="enlace td-name" @click="abrirFicha(r)">{{ r.apellido }}, {{ r.nombre }}</button>
               <div class="td-sub">{{ r.correo || '' }}<span v-if="!r.correo" style="color: var(--warn)">Sin correo</span></div>
             </td>
             <td>{{ r.dni }}</td>
@@ -172,9 +216,29 @@ function prepararCorreo(r) {
     <h4 class="seccion">Carrera/s</h4>
     <dl class="datos">
       <dt>Profesorado/s</dt>
-      <dd><div v-for="c in ficha.carreras" :key="c.nombre_carrera">{{ c.nombre_carrera }} <span class="text-muted">({{ c.anio_actual }}° año)</span></div></dd>
+      <dd>
+        <div v-for="c in ficha.carreras" :key="c.id_carrera" class="carrera-fila">
+          <span>{{ c.nombre_carrera }} <span class="text-muted">({{ c.anio_actual }}° año)</span></span>
+          <button v-if="!c.principal" class="quitar" title="Quitar este profesorado" @click="quitarCarrera(c)">✕</button>
+        </div>
+      </dd>
       <dt>Año de cohorte</dt><dd>{{ ficha.anio_cohorte || '—' }}</dd>
     </dl>
+    <div v-if="otrasCarreras.length" class="agregar-carrera">
+      <span class="text-sm text-muted">Anotar en otro profesorado:</span>
+      <select v-model="nuevaCarrera.id_carrera">
+        <option value="">Elegí un profesorado...</option>
+        <option v-for="c in otrasCarreras" :key="c.id_carrera" :value="c.id_carrera">{{ c.nombre_carrera }}</option>
+      </select>
+      <label class="text-sm">Año
+        <select v-model.number="nuevaCarrera.anio_actual"><option v-for="n in 4" :key="n" :value="n">{{ n }}°</option></select>
+      </label>
+      <label class="text-sm">Cohorte
+        <input v-model.number="nuevaCarrera.anio_cohorte" type="number" min="2000" class="cohorte">
+      </label>
+      <button class="btn btn-primary chico" :disabled="!nuevaCarrera.id_carrera" @click="agregarCarrera">+ Agregar</button>
+    </div>
+    <div v-if="errorCarrera" class="alert alert-error" style="margin-top: 8px">{{ errorCarrera }}</div>
     <h4 class="seccion">Documentación</h4>
     <div class="actions">
       <button v-if="ficha.pdf_dni" class="btn btn-secondary chico" @click="verDocumento(ficha, 'dni')">📄 Ver DNI</button>
@@ -226,5 +290,10 @@ function prepararCorreo(r) {
 .datos { display: grid; grid-template-columns: 170px 1fr; margin: 0; }
 .datos dt, .datos dd { padding: 7px 0; border-bottom: 1px solid var(--border); margin: 0; font-size: 14px; }
 .datos dt { color: var(--text-3); font-size: 13px; }
+.carrera-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.quitar { background: none; border: none; color: var(--bad, #c0392b); cursor: pointer; font-size: 13px; padding: 2px 6px; }
+.agregar-carrera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px; background: var(--surface-2, #f6f8f4); border-radius: var(--radius-sm); }
+.agregar-carrera select, .agregar-carrera input { width: auto; padding: 5px 8px; font-size: 13px; }
+.agregar-carrera .cohorte { width: 80px; }
 .obs { background: var(--warn-bg); border: 1px solid #f5dcb0; border-radius: var(--radius-sm); padding: 12px; font-size: 13px; }
 </style>

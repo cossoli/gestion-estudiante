@@ -95,6 +95,7 @@ $config = [
                 'POST alumno/mesas/<id:\d+>/inscripcion' => 'alumno/inscribir-mesa',
                 'GET alumno/mesas/<id:\d+>/constancia' => 'alumno/constancia',
                 'GET alumno/historial' => 'alumno/historial',
+                'POST alumno/carreras' => 'alumno/agregar-carrera',
                 'GET tic/ingresantes' => 'tic/ingresantes',
                 'POST tic/ingresantes/<id:\d+>/cargado' => 'tic/cargado',
                 'PATCH tic/estudiantes/<id:\d+>/cuenta' => 'tic/cuenta',

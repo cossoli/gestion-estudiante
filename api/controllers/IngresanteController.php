@@ -3,9 +3,7 @@
 namespace app\controllers;
 
 use app\components\Comportamientos;
-use app\models\Carrera;
 use app\models\DocumentoEstudiante;
-use app\models\EstudianteCarrera;
 use app\models\InscripcionMateria;
 use app\models\Estudiante;
 use Yii;
@@ -70,39 +68,10 @@ class IngresanteController extends Controller
     {
         $e = $this->buscar($id);
         $req = Yii::$app->request;
-        $idCarrera = (int) $req->getBodyParam('id_carrera');
-        $anio = (int) $req->getBodyParam('anio_actual', 1);
-        $cohorte = (int) $req->getBodyParam('anio_cohorte', date('Y'));
-        if (!Carrera::find()->where(['id_carrera' => $idCarrera, 'activa' => true])->exists()) {
-            throw new BadRequestHttpException('Elegí un profesorado.');
-        }
-        if ($anio < 1 || $anio > 5) {
-            throw new BadRequestHttpException('El año tiene que estar entre 1 y 5.');
-        }
-        if ($cohorte < 2000 || $cohorte > (int) date('Y') + 1) {
-            throw new BadRequestHttpException('El año de cohorte no es válido.');
-        }
-
-        $tx = Yii::$app->db->beginTransaction();
-        try {
-            // Alumnos viejos pueden no tener la carrera principal en estudiante_carreras: se agrega primero
-            // para que no deje de aparecer al sumarle la nueva
-            if (!EstudianteCarrera::find()->where(['id_estudiante' => $id, 'id_carrera' => $e->id_carrera])->exists()) {
-                Yii::$app->db->createCommand()->insert('estudiante_carreras', [
-                    'id_estudiante' => $id, 'id_carrera' => $e->id_carrera,
-                    'anio_actual' => $e->anio_actual, 'anio_cohorte' => $e->anio_cohorte,
-                ])->execute();
-            }
-            if (EstudianteCarrera::find()->where(['id_estudiante' => $id, 'id_carrera' => $idCarrera])->exists()) {
-                throw new ConflictHttpException('El alumno ya está en ese profesorado.');
-            }
-            Yii::$app->db->createCommand()->insert('estudiante_carreras', [
-                'id_estudiante' => $id, 'id_carrera' => $idCarrera, 'anio_actual' => $anio, 'anio_cohorte' => $cohorte,
-            ])->execute();
-            $tx->commit();
-        } catch (\Throwable $ex) {
-            $tx->rollBack();
-            throw $ex;
+        $error = $e->agregarCarrera((int) $req->getBodyParam('id_carrera'), (int) $req->getBodyParam('anio_actual', 1),
+            (int) $req->getBodyParam('anio_cohorte', date('Y')));
+        if ($error !== null) {
+            throw new BadRequestHttpException(str_replace('Ya estás', 'El alumno ya está', $error));
         }
         return $this->fichaDe($id);
     }

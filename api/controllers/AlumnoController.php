@@ -12,6 +12,7 @@ use Yii;
 use yii\db\Expression;
 use yii\db\Query;
 use yii\rest\Controller;
+use yii\web\BadRequestHttpException;
 use yii\web\ConflictHttpException;
 use yii\web\ForbiddenHttpException;
 use yii\web\NotFoundHttpException;
@@ -29,6 +30,7 @@ use yii\web\NotFoundHttpException;
  * POST /alumno/mesas/{id}/inscripcion
  * GET  /alumno/mesas/{id}/constancia
  * GET  /alumno/historial                  cursadas con resultado y finales rendidos
+ * POST /alumno/carreras                   {id_carrera}  anotarse en otro profesorado (ya aprobado)
  */
 class AlumnoController extends Controller
 {
@@ -44,7 +46,7 @@ class AlumnoController extends Controller
         return [
             'yo' => ['GET'], 'datos' => ['PUT'], 'materias' => ['GET'], 'materias-disponibles' => ['GET'],
             'pedir-materia' => ['POST'], 'mesas' => ['GET'], 'inscribir-mesa' => ['POST'], 'constancia' => ['GET'],
-            'historial' => ['GET'],
+            'historial' => ['GET'], 'agregar-carrera' => ['POST'],
         ];
     }
 
@@ -94,6 +96,18 @@ class AlumnoController extends Controller
                 'inscripcion_materias_abierta' => !$hasta || date('Y-m-d') < $hasta,
                 'anio_lectivo' => (int) date('Y'),
             ];
+    }
+
+    /** Un alumno ya aprobado se anota en otro profesorado (1.er año, cohorte de este año) */
+    public function actionAgregarCarrera(): array
+    {
+        $a = $this->exigirAprobado();
+        $error = $a->agregarCarrera((int) Yii::$app->request->getBodyParam('id_carrera'));
+        if ($error !== null) {
+            throw new BadRequestHttpException($error);
+        }
+        $this->alumno = null; // volver a leer las carreras
+        return $this->actionYo();
     }
 
     public function actionDatos()

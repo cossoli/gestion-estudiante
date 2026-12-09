@@ -1,7 +1,7 @@
 <script setup>
-import { ref, inject } from 'vue'
+import { ref, computed, inject, onMounted } from 'vue'
 import FormInscripcion from '../../components/FormInscripcion.vue'
-import { alumnoApi, ErrorApi } from '../../api/cliente'
+import { alumnoApi, publicoApi, ErrorApi } from '../../api/cliente'
 import { fechaAR } from '../../api/formato'
 
 const { alumno, recargar } = inject('alumno')
@@ -30,6 +30,32 @@ async function enviar() {
     enviando.value = false
   }
 }
+
+// ── Anotarse en otro profesorado (alumno ya aprobado) ──
+const aprobado = computed(() => ['aprobado_secretaria', 'cargado_plataforma'].includes(alumno.value.estado_general))
+const carreras = ref([])
+const otra = ref('')
+const errorCarrera = ref('')
+const otras = computed(() => carreras.value.filter((c) => c.activa !== false && !alumno.value.carreras.some((ac) => ac.id_carrera === c.id_carrera)))
+onMounted(async () => {
+  if (!aprobado.value) return
+  try { carreras.value = await publicoApi.carreras() } catch (e) { errorCarrera.value = e.message }
+})
+
+async function anotarme() {
+  errorCarrera.value = ''
+  const c = carreras.value.find((x) => x.id_carrera === otra.value)
+  if (!c || !confirm(`¿Anotarte en ${c.nombre_carrera}? Vas a empezar en 1.er año y después podés pedir las materias.`)) return
+  try {
+    await alumnoApi.agregarCarrera(c.id_carrera)
+    await recargar()
+    otra.value = ''
+    aviso.value = `Listo: quedaste anotado/a en ${c.nombre_carrera}. Ya podés pedir sus materias en "Materias".`
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  } catch (e) {
+    errorCarrera.value = e.message
+  }
+}
 </script>
 
 <template>
@@ -53,11 +79,26 @@ async function enviar() {
       <dt>Cohorte</dt><dd>{{ alumno.anio_cohorte || '—' }}</dd>
     </dl>
   </div>
+
+  <div v-if="aprobado && otras.length" class="card">
+    <h3 style="margin-top: 0">Anotarme en otro profesorado</h3>
+    <p class="text-sm text-muted">Si querés cursar también otro profesorado, elegilo acá. Empezás en 1.er año y después pedís sus materias; Secretaría verifica cada inscripción como siempre.</p>
+    <div class="otra">
+      <select v-model="otra">
+        <option value="">Elegí un profesorado...</option>
+        <option v-for="c in otras" :key="c.id_carrera" :value="c.id_carrera">{{ c.nombre_carrera }}</option>
+      </select>
+      <button class="btn btn-primary" :disabled="!otra" @click="anotarme">Anotarme</button>
+    </div>
+    <div v-if="errorCarrera" class="alert alert-error" style="margin-top: 10px">{{ errorCarrera }}</div>
+  </div>
 </template>
 
 <style scoped>
 .datos { display: grid; grid-template-columns: 180px 1fr; margin: 0; }
 .datos dt, .datos dd { padding: 8px 0; border-bottom: 1px solid var(--border); margin: 0; font-size: 14px; }
+.otra { display: flex; gap: 8px; flex-wrap: wrap; }
+.otra select { flex: 1; min-width: 220px; }
 .datos dt { color: var(--text-3); font-size: 13px; }
 @media (max-width: 640px) { .datos { grid-template-columns: 1fr; } .datos dt { border-bottom: none; padding-bottom: 0; } }
 </style>

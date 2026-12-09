@@ -185,6 +185,7 @@ export const alumnoApi = {
   inscribirMesa: (idMesa) => api.post('/alumno/mesas/' + idMesa + '/inscripcion'),
   constancia: (idMesa) => api.get('/alumno/mesas/' + idMesa + '/constancia'),
   historial: () => api.get('/alumno/historial'),
+  agregarCarrera: (idCarrera) => api.post('/alumno/carreras', { id_carrera: idCarrera }),
 }
 
 export const publicoApi = {

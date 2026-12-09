@@ -172,6 +172,46 @@ class Estudiante extends ActiveRecord
         }
     }
 
+    /**
+     * Anota al alumno en otro profesorado (lo hace Secretaría o el propio alumno ya aprobado).
+     * Devuelve null si salió bien, o el mensaje de error.
+     */
+    public function agregarCarrera(int $idCarrera, int $anioActual = 1, ?int $anioCohorte = null): ?string
+    {
+        $anioCohorte ??= (int) date('Y');
+        if (!Carrera::find()->where(['id_carrera' => $idCarrera, 'activa' => true])->exists()) {
+            return 'Elegí un profesorado.';
+        }
+        if ($anioActual < 1 || $anioActual > 5) {
+            return 'El año tiene que estar entre 1 y 5.';
+        }
+        if ($anioCohorte < 2000 || $anioCohorte > (int) date('Y') + 1) {
+            return 'El año de cohorte no es válido.';
+        }
+        $db = Yii::$app->db;
+        $existe = fn(int $c) => EstudianteCarrera::find()->where(['id_estudiante' => $this->id_estudiante, 'id_carrera' => $c])->exists();
+        if ($existe($idCarrera) || $idCarrera === (int) $this->id_carrera) {
+            return 'Ya estás en ese profesorado.';
+        }
+        $tx = $db->beginTransaction();
+        try {
+            // Alumnos viejos pueden no tener la carrera principal en estudiante_carreras: se agrega primero
+            // para que no deje de aparecer al sumarle la nueva
+            if (!$existe((int) $this->id_carrera)) {
+                $this->guardarCarreraPrincipal();
+            }
+            $db->createCommand()->insert('estudiante_carreras', [
+                'id_estudiante' => $this->id_estudiante, 'id_carrera' => $idCarrera,
+                'anio_actual' => $anioActual, 'anio_cohorte' => $anioCohorte,
+            ])->execute();
+            $tx->commit();
+        } catch (\Throwable $e) {
+            $tx->rollBack();
+            throw $e;
+        }
+        return null;
+    }
+
     /** La carrera principal también queda en estudiante_carreras */
     private function guardarCarreraPrincipal(): void
     {

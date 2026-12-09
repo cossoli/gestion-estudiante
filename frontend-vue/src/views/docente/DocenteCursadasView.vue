@@ -1,7 +1,7 @@
 <script setup>
 import { ref, computed, onMounted, watch } from 'vue'
 import { docenteApi } from '../../api/cliente'
-import { RESULTADO_CURSADA } from '../../api/formato'
+import { RESULTADO_CURSADA, RESULTADO_CURSADA_PILL, textoCarga } from '../../api/formato'
 
 const mes = new Date().getMonth() + 1
 const periodo = ref(mes >= 8 ? '2' : '1') // '1' | '2' | 'anual'
@@ -47,6 +47,7 @@ async function guardar(alumno) {
     const act = await docenteApi.resultadoCursada(alumno.id_inscripcion_materia, resultado)
     alumno.resultado = resultado
     alumno.cargado_por = act?.cargado_por ?? alumno.cargado_por
+    alumno.fecha_carga = act?.fecha_carga ?? alumno.fecha_carga
     guardado.value = { ...guardado.value, [alumno.id_inscripcion_materia]: true }
     setTimeout(() => { guardado.value = { ...guardado.value, [alumno.id_inscripcion_materia]: false } }, 2000)
   } catch (e) {
@@ -91,14 +92,21 @@ async function guardar(alumno) {
             <tr v-for="a in alumnos[m.id_materia]" :key="a.id_inscripcion_materia">
               <td><div class="td-name">{{ a.apellido }}, {{ a.nombre }}</div><div class="td-sub">{{ a.correo }}</div></td>
               <td>{{ a.dni }}</td>
-              <td>
+              <td v-if="a.resultado">
+                <span class="pill" :class="RESULTADO_CURSADA_PILL[a.resultado]?.clase">🔒 Cursada pasada: {{ RESULTADO_CURSADA[a.resultado] }}</span>
+                <div class="td-sub">{{ textoCarga(a.cargado_por, a.fecha_carga) }}</div>
+              </td>
+              <td v-if="a.resultado">
+                <span v-if="guardado[a.id_inscripcion_materia]" class="ok">✓ Guardado</span>
+                <span v-else class="text-sm text-muted">Cerrada. Para corregirla, pedíselo a Secretaría.</span>
+              </td>
+              <td v-if="!a.resultado">
                 <select v-model="elegido[a.id_inscripcion_materia]" class="sel">
                   <option value="">— Sin resultado —</option>
                   <option v-for="(texto, clave) in RESULTADO_CURSADA" :key="clave" :value="clave">{{ texto }}</option>
                 </select>
-                <div v-if="a.resultado && a.cargado_por" class="td-sub">Cargó: {{ a.cargado_por }}</div>
               </td>
-              <td>
+              <td v-if="!a.resultado">
                 <button class="btn btn-primary chico" :disabled="!elegido[a.id_inscripcion_materia] || elegido[a.id_inscripcion_materia] === a.resultado"
                   @click="guardar(a)">Guardar</button>
                 <span v-if="guardado[a.id_inscripcion_materia]" class="ok">✓ Guardado</span>

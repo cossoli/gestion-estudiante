@@ -9,6 +9,9 @@ export const textoTurno = (t) => TURNOS.find((x) => x.valor === t)?.texto ?? t
 
 // 2027-02-15 → 15/02/2027 (sin pasar por Date, para no correrse un día por la zona horaria)
 export const fechaAR = (iso) => (iso ? iso.split('-').reverse().join('/') : '')
+/** "Cargó Pérez, Ana el 09/12/2026" a partir de cargado_por y fecha_carga (timestamp) */
+export const textoCarga = (quien, cuando) =>
+  quien ? `Cargó ${quien}${cuando ? ' el ' + fechaAR(String(cuando).slice(0, 10)) : ''}` : ''
 
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre']
 

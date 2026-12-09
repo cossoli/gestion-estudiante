@@ -5,7 +5,7 @@ import ModalObservaciones from '../components/ModalObservaciones.vue'
 import ModalCorreo from '../components/ModalCorreo.vue'
 import { secretariaApi } from '../api/cliente'
 import { correoNoApto } from '../api/correo'
-import { RESULTADO_CURSADA } from '../api/formato'
+import { RESULTADO_CURSADA, textoCarga } from '../api/formato'
 
 const VERIFICACION = {
   pendiente: { texto: 'Pendiente', clase: 'pill-pendiente' },
@@ -88,8 +88,10 @@ async function guardarResultado(materia) {
   const resultado = resultadoElegido.value[materia.id_inscripcion_materia]
   if (!resultado) return
   try {
-    await secretariaApi.resultadoCursada(materia.id_inscripcion_materia, resultado)
+    const act = await secretariaApi.resultadoCursada(materia.id_inscripcion_materia, resultado)
     materia.resultado = resultado
+    materia.cargado_por = act?.cargado_por ?? null
+    materia.fecha_carga = act?.fecha_carga ?? null
   } catch (e) {
     error.value = e.message
   }
@@ -175,13 +177,17 @@ async function guardarResultado(materia) {
                   </div>
                 </td>
                 <td colspan="2">
+                  <div v-if="m.resultado" class="cartel-pasada">
+                    🔒 <b>Cursada pasada:</b> {{ RESULTADO_CURSADA[m.resultado] }}
+                    <div v-if="m.cargado_por" class="text-sm">{{ textoCarga(m.cargado_por, m.fecha_carga) }}</div>
+                  </div>
                   <div class="actions" style="gap: 6px; flex-wrap: nowrap">
                     <select v-model="resultadoElegido[m.id_inscripcion_materia]" class="sel-chico">
                       <option value="">— Resultado —</option>
                       <option v-for="(texto, clave) in RESULTADO_CURSADA" :key="clave" :value="clave">{{ texto }}</option>
                     </select>
                     <button class="btn btn-primary chico" :disabled="!resultadoElegido[m.id_inscripcion_materia] || resultadoElegido[m.id_inscripcion_materia] === m.resultado"
-                      @click="guardarResultado(m)">Guardar</button>
+                      @click="guardarResultado(m)">{{ m.resultado ? 'Corregir' : 'Guardar' }}</button>
                   </div>
                 </td>
               </tr>
@@ -210,6 +216,7 @@ async function guardarResultado(materia) {
 </template>
 
 <style scoped>
+.cartel-pasada { background: var(--ok-bg, #e6f4ea); color: var(--ok, #2e7d32); border-radius: 8px; padding: 6px 10px; font-size: 13px; margin-bottom: 6px; }
 .contador { margin: 0; display: flex; flex-direction: column; }
 .contador b { font-size: 28px; }
 .contador span { font-size: 13px; color: var(--text-3); }

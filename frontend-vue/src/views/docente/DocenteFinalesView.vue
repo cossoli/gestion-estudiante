@@ -2,7 +2,7 @@
 import { ref, computed, onMounted } from 'vue'
 import ModalBase from '../../components/ModalBase.vue'
 import { docenteApi, ErrorApi } from '../../api/cliente'
-import { TURNOS, textoTurno, fechaAR } from '../../api/formato'
+import { TURNOS, textoTurno, fechaAR, textoCarga } from '../../api/formato'
 
 const mesas = ref([])
 const cargando = ref(true)
@@ -114,10 +114,11 @@ const RESULTADO = { aprobado: ['Aprobado', 'pill-aprobado'], reprobado: ['Reprob
               <span v-if="i.resultado" class="pill" :class="RESULTADO[i.resultado][1]">{{ RESULTADO[i.resultado][0] }}</span>
               <b v-if="i.nota_obtenida != null"> {{ i.nota_obtenida }}</b>
               <span v-if="!i.resultado" class="text-muted">—</span>
-              <div v-if="i.resultado && i.cargado_por" class="td-sub">Cargó: {{ i.cargado_por }}</div>
+              <div v-if="i.resultado && i.cargado_por" class="td-sub">{{ textoCarga(i.cargado_por, i.fecha_carga) }}</div>
             </td>
             <td>
-              <div v-if="i.estado_condicion === 'apto'" class="carga">
+              <span v-if="i.resultado" class="text-sm text-muted">🔒 Nota cerrada. Para corregirla, pedíselo a Secretaría.</span>
+              <div v-else-if="i.estado_condicion === 'apto'" class="carga">
                 <input v-model="edicion[i.id_inscripcion].nota" type="number" min="1" max="10" step="0.25" placeholder="Nota"
                   :disabled="edicion[i.id_inscripcion].resultado === 'ausente'">
                 <select v-model="edicion[i.id_inscripcion].resultado">

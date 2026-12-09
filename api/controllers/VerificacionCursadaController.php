@@ -64,7 +64,7 @@ class VerificacionCursadaController extends Controller
                      ->orderBy(['fecha_resultado' => SORT_ASC])->asArray()->all() as $c) {
             $historial[$c['id_estudiante']][$c['id_materia']][] = $c['resultado'];
             if ((int) $c['anio_cursada'] === $anio) {
-                $resultadoDelAnio[$c['id_estudiante']][$c['id_materia']] = $c['resultado'];
+                $resultadoDelAnio[$c['id_estudiante']][$c['id_materia']] = $c;
             }
         }
 
@@ -88,7 +88,9 @@ class VerificacionCursadaController extends Controller
                 'carrera_materia' => $i->materia->carrera->nombre_carrera ?? null,
                 'verificacion' => $i->getVerificacion(),
                 'observaciones' => $i->observaciones,
-                'resultado' => $resultadoDelAnio[$i->id_estudiante][$i->id_materia] ?? null,
+                'resultado' => $resultadoDelAnio[$i->id_estudiante][$i->id_materia]['resultado'] ?? null,
+                'cargado_por' => $resultadoDelAnio[$i->id_estudiante][$i->id_materia]['cargado_por'] ?? null,
+                'fecha_carga' => $resultadoDelAnio[$i->id_estudiante][$i->id_materia]['fecha_carga'] ?? null,
                 'correlativas_ok' => $ok,
                 'correlativas_fail' => $fail,
             ];
@@ -128,8 +130,10 @@ class VerificacionCursadaController extends Controller
         if (!in_array($resultado, Cursada::RESULTADOS, true)) {
             throw new BadRequestHttpException('Resultado inválido.');
         }
-        $insc->cargarResultado($resultado);
-        return ['id_inscripcion_materia' => $id, 'resultado' => $resultado];
+        $cursada = $insc->cargarResultado($resultado);
+        $cursada->refresh();
+        return ['id_inscripcion_materia' => $id, 'resultado' => $resultado,
+            'cargado_por' => $cursada->cargado_por, 'fecha_carga' => $cursada->fecha_carga];
     }
 
     private function buscar(int $id): InscripcionMateria

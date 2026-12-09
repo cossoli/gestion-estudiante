@@ -2,7 +2,7 @@
 import { ref, onMounted } from 'vue'
 import ModalBase from './ModalBase.vue'
 import { mesasApi, ErrorApi } from '../api/cliente'
-import { textoTurno } from '../api/formato'
+import { textoTurno, textoCarga } from '../api/formato'
 
 const props = defineProps({ mesa: { type: Object, required: true } })
 const emit = defineEmits(['cerrar'])
@@ -102,11 +102,16 @@ async function guardarResultado() {
                 </select>
               </td>
               <td>
-                <span v-if="i.resultado" class="pill" :class="RESULTADO[i.resultado]?.clase">{{ RESULTADO[i.resultado]?.texto }}</span>
+                <template v-if="i.resultado">
+                  <div class="cartel-pasada">
+                    🔒 <b>Nota de examen cargada:</b> {{ RESULTADO[i.resultado]?.texto }}{{ i.nota_obtenida != null ? ' (' + i.nota_obtenida + ')' : '' }}
+                    <div v-if="i.cargado_por" class="text-sm">{{ textoCarga(i.cargado_por, i.fecha_carga) }}</div>
+                  </div>
+                </template>
                 <span v-else class="text-muted">—</span>
               </td>
               <td>{{ i.nota_obtenida ?? '—' }}</td>
-              <td><button class="btn btn-secondary btn-chico" @click="abrirResultado(i)">Cargar resultado</button></td>
+              <td><button class="btn btn-secondary btn-chico" @click="abrirResultado(i)">{{ i.resultado ? 'Corregir' : 'Cargar resultado' }}</button></td>
             </tr>
             <tr v-if="editando?.id_inscripcion === i.id_inscripcion" class="fila-edicion">
               <td colspan="6">
@@ -150,6 +155,7 @@ async function guardarResultado() {
 </template>
 
 <style scoped>
+.cartel-pasada { background: var(--ok-bg, #e6f4ea); color: var(--ok, #2e7d32); border-radius: 8px; padding: 6px 10px; font-size: 13px; }
 .sel-chica { padding: 4px 6px; font-size: 13px; min-width: 110px; }
 .btn-chico { font-size: 12px; padding: 5px 10px; }
 .fila-edicion td { background: var(--primary-light, #e0f5ce); }

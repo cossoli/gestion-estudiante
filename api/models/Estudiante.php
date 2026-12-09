@@ -5,6 +5,7 @@ namespace app\models;
 use Yii;
 use yii\db\ActiveRecord;
 use yii\db\Expression;
+use yii\db\Query;
 
 /**
  * @property int $id_estudiante
@@ -204,6 +205,58 @@ class Estudiante extends ActiveRecord
                 'id_estudiante' => $this->id_estudiante, 'id_carrera' => $idCarrera,
                 'anio_actual' => $anioActual, 'anio_cohorte' => $anioCohorte,
             ])->execute();
+            $tx->commit();
+        } catch (\Throwable $e) {
+            $tx->rollBack();
+            throw $e;
+        }
+        return null;
+    }
+
+    /**
+     * Saca al alumno de un profesorado en el que se anotó por error. Borra también las materias
+     * de ese profesorado que pidió y Secretaría todavía no verificó. No se puede si es el único
+     * profesorado o si ya hay algo verificado, cursadas con resultado o mesas de ese profesorado.
+     * Si era el principal, pasa a principal otro de los que le quedan.
+     * Devuelve null si salió bien, o el mensaje de error.
+     */
+    public function quitarCarrera(int $idCarrera): ?string
+    {
+        $db = Yii::$app->db;
+        $id = $this->id_estudiante;
+        if (!EstudianteCarrera::find()->where(['id_estudiante' => $id, 'id_carrera' => (int) $this->id_carrera])->exists()) {
+            $this->guardarCarreraPrincipal();
+        }
+        $filas = EstudianteCarrera::find()->where(['id_estudiante' => $id])->indexBy('id_carrera')->all();
+        if (!isset($filas[$idCarrera])) {
+            return 'El alumno no está en ese profesorado.';
+        }
+        if (count($filas) < 2) {
+            return 'Es el único profesorado del alumno; no se puede quitar.';
+        }
+        $materias = (new Query())->select('id_materia')->from('materias')->where(['id_carrera' => $idCarrera]);
+        if (InscripcionMateria::find()->where(['id_estudiante' => $id, 'id_materia' => $materias])
+                ->andWhere(['!=', 'estado_secretaria', 'pendiente'])->exists()) {
+            return 'Secretaría ya verificó materias de ese profesorado. Pasalas a "Pendiente" en Cursadas y después quitalo.';
+        }
+        if (Cursada::find()->where(['id_estudiante' => $id, 'id_materia' => $materias])->andWhere(['not', ['resultado' => null]])->exists()) {
+            return 'El alumno ya tiene cursadas con resultado en ese profesorado; no se puede quitar.';
+        }
+        if (InscripcionMesa::find()->alias('im')->innerJoin(['mf' => 'mesas_finales'], 'mf.id_mesa = im.id_mesa')
+                ->where(['im.id_estudiante' => $id, 'mf.id_materia' => $materias])->exists()) {
+            return 'El alumno está anotado en mesas de ese profesorado; no se puede quitar.';
+        }
+
+        $tx = $db->beginTransaction();
+        try {
+            InscripcionMateria::deleteAll(['id_estudiante' => $id, 'id_materia' => $materias, 'estado_secretaria' => 'pendiente']);
+            $db->createCommand()->delete('estudiante_carreras', ['id_estudiante' => $id, 'id_carrera' => $idCarrera])->execute();
+            if ($idCarrera === (int) $this->id_carrera) {
+                unset($filas[$idCarrera]);
+                $nueva = reset($filas);
+                $this->updateAttributes(['id_carrera' => $nueva->id_carrera, 'anio_actual' => $nueva->anio_actual,
+                    'anio_cohorte' => $nueva->anio_cohorte ?? $this->anio_cohorte]);
+            }
             $tx->commit();
         } catch (\Throwable $e) {
             $tx->rollBack();

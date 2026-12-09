@@ -4,7 +4,6 @@ namespace app\controllers;
 
 use app\components\Comportamientos;
 use app\models\DocumentoEstudiante;
-use app\models\InscripcionMateria;
 use app\models\Estudiante;
 use Yii;
 use yii\rest\Controller;
@@ -18,7 +17,7 @@ use yii\web\NotFoundHttpException;
  * GET  /ingresantes               todos, del más nuevo al más viejo
  * POST /ingresantes/{id}/revision { "accion": "aprobar|observar|rechazar", "observaciones": "..." }
  * POST   /ingresantes/{id}/carreras              { "id_carrera": 3, "anio_actual": 1, "anio_cohorte": 2027 }
- * DELETE /ingresantes/{id}/carreras/{idCarrera}  quita un profesorado agregado (no el principal)
+ * DELETE /ingresantes/{id}/carreras/{idCarrera}  quita un profesorado en el que se anotó por error
  */
 class IngresanteController extends Controller
 {
@@ -78,17 +77,10 @@ class IngresanteController extends Controller
 
     public function actionQuitarCarrera(int $id, int $idCarrera): array
     {
-        $e = $this->buscar($id);
-        if ($idCarrera === (int) $e->id_carrera) {
-            throw new BadRequestHttpException('No se puede quitar el profesorado principal del alumno.');
+        $error = $this->buscar($id)->quitarCarrera($idCarrera);
+        if ($error !== null) {
+            throw new ConflictHttpException($error);
         }
-        $tieneMaterias = InscripcionMateria::find()->alias('im')
-            ->innerJoin(['m' => 'materias'], 'm.id_materia = im.id_materia')
-            ->where(['im.id_estudiante' => $id, 'm.id_carrera' => $idCarrera])->exists();
-        if ($tieneMaterias) {
-            throw new ConflictHttpException('El alumno ya tiene materias de ese profesorado; no se puede quitar.');
-        }
-        Yii::$app->db->createCommand()->delete('estudiante_carreras', ['id_estudiante' => $id, 'id_carrera' => $idCarrera])->execute();
         return $this->fichaDe($id);
     }
 

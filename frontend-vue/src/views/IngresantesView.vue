@@ -116,7 +116,7 @@ async function agregarCarrera() {
 
 async function quitarCarrera(c) {
   errorCarrera.value = ''
-  if (!confirm(`¿Quitar ${c.nombre_carrera} a ${nombreDe(ficha.value)}?`)) return
+  if (!confirm(`¿Quitar ${c.nombre_carrera} a ${nombreDe(ficha.value)}?\n\nTambién se borran las materias de ese profesorado que pidió y todavía están pendientes.`)) return
   try {
     reemplazarEnLista(await secretariaApi.quitarCarrera(ficha.value.id_estudiante, c.id_carrera))
   } catch (e) {
@@ -219,7 +219,7 @@ function prepararCorreo(r) {
       <dd>
         <div v-for="c in ficha.carreras" :key="c.id_carrera" class="carrera-fila">
           <span>{{ c.nombre_carrera }} <span class="text-muted">({{ c.anio_actual }}° año)</span></span>
-          <button v-if="!c.principal" class="quitar" title="Quitar este profesorado" @click="quitarCarrera(c)">✕</button>
+          <button v-if="ficha.carreras.length > 1" class="quitar" title="Quitar este profesorado (anotado por error)" @click="quitarCarrera(c)">✕ Quitar</button>
         </div>
       </dd>
       <dt>Año de cohorte</dt><dd>{{ ficha.anio_cohorte || '—' }}</dd>

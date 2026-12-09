@@ -123,6 +123,7 @@ export const secretariaApi = {
   documento: (id, tipo) => pedir('GET', '/ingresantes/' + id + '/documentos/' + tipo, undefined, { archivo: true, espera: 30000 }),
   agregarCarrera: (id, datos) => api.post('/ingresantes/' + id + '/carreras', datos),
   quitarCarrera: (id, idCarrera) => api.del('/ingresantes/' + id + '/carreras/' + idCarrera),
+  carreraVista: (id, idCarrera) => api.post('/ingresantes/' + id + '/carreras/' + idCarrera + '/visto'),
   cursadas: (anio) => api.get('/cursadas?anio=' + anio),
   verificarCursada: (idInsc, estado, observaciones) =>
     api.patch('/inscripciones-materia/' + idInsc, { estado, observaciones }),

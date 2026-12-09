@@ -177,7 +177,7 @@ class Estudiante extends ActiveRecord
      * Anota al alumno en otro profesorado (lo hace Secretaría o el propio alumno ya aprobado).
      * Devuelve null si salió bien, o el mensaje de error.
      */
-    public function agregarCarrera(int $idCarrera, int $anioActual = 1, ?int $anioCohorte = null): ?string
+    public function agregarCarrera(int $idCarrera, int $anioActual = 1, ?int $anioCohorte = null, bool $porElAlumno = false): ?string
     {
         $anioCohorte ??= (int) date('Y');
         if (!Carrera::find()->where(['id_carrera' => $idCarrera, 'activa' => true])->exists()) {
@@ -204,6 +204,8 @@ class Estudiante extends ActiveRecord
             $db->createCommand()->insert('estudiante_carreras', [
                 'id_estudiante' => $this->id_estudiante, 'id_carrera' => $idCarrera,
                 'anio_actual' => $anioActual, 'anio_cohorte' => $anioCohorte,
+                // Si se anotó solo, Secretaría lo ve como "profesorado nuevo" hasta marcarlo como visto
+                'revisada' => !$porElAlumno,
             ])->execute();
             $tx->commit();
         } catch (\Throwable $e) {

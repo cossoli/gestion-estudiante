@@ -12,7 +12,8 @@ const ingresantes = ref([])
 const cargando = ref(true)
 const error = ref('')
 const busqueda = ref('')
-const filtroEstado = ref('')
+const filtroEstado = ref('')   // estado_general, o 'profesorado_nuevo'
+const filtroCarrera = ref('')
 
 const ficha = ref(null)          // estudiante abierto en la ficha
 const pedido = ref(null)         // { estudiante, accion } esperando confirmación u observación
@@ -32,20 +33,27 @@ async function cargar() {
 onMounted(cargar)
 
 const contadores = computed(() => {
-  const c = { pendientes: 0, aprobados: 0 }
+  const c = { pendientes: 0, aprobados: 0, nuevos: 0 }
   ingresantes.value.forEach((r) => {
     if (r.estado_general === 'pendiente_secretaria') c.pendientes++
     if (['aprobado_secretaria', 'cargado_plataforma'].includes(r.estado_general)) c.aprobados++
+    if (r.profesorado_nuevo) c.nuevos++
   })
   return c
 })
 
 const filtrados = computed(() => {
   const b = busqueda.value.trim().toLowerCase()
-  return ingresantes.value.filter((r) =>
-    (!filtroEstado.value || r.estado_general === filtroEstado.value) &&
+  const lista = ingresantes.value.filter((r) =>
+    (!filtroEstado.value || (filtroEstado.value === 'profesorado_nuevo' ? r.profesorado_nuevo : r.estado_general === filtroEstado.value)) &&
+    (!filtroCarrera.value || r.carreras.some((c) => c.nombre_carrera === filtroCarrera.value)) &&
     (!b || `${r.apellido} ${r.nombre} ${r.dni} ${r.carreras.map((c) => c.nombre_carrera).join(' ')}`.toLowerCase().includes(b)))
+  // Los que sumaron un profesorado y Secretaría todavía no vio, arriba de todo
+  return [...lista].sort((x, y) => Number(y.profesorado_nuevo) - Number(x.profesorado_nuevo))
 })
+
+const nombresCarreras = computed(() =>
+  [...new Set(ingresantes.value.flatMap((r) => r.carreras.map((c) => c.nombre_carrera)))].sort())
 
 const nombreDe = (r) => `${r.apellido} ${r.nombre}`
 // Los PDF se piden con el token de Secretaría y se abren en otra pestaña
@@ -114,6 +122,15 @@ async function agregarCarrera() {
   }
 }
 
+async function marcarVista(c) {
+  errorCarrera.value = ''
+  try {
+    reemplazarEnLista(await secretariaApi.carreraVista(ficha.value.id_estudiante, c.id_carrera))
+  } catch (e) {
+    errorCarrera.value = e.message
+  }
+}
+
 async function quitarCarrera(c) {
   errorCarrera.value = ''
   if (!confirm(`¿Quitar ${c.nombre_carrera} a ${nombreDe(ficha.value)}?\n\nTambién se borran las materias de ese profesorado que pidió y todavía están pendientes.`)) return
@@ -140,6 +157,11 @@ function prepararCorreo(r) {
     <div class="card contador aprobados"><b>{{ contadores.aprobados }}</b><span>Aprobados</span></div>
   </div>
 
+  <div v-if="contadores.nuevos" class="alert alert-info aviso-nuevos">
+    <span>🆕 <b>{{ contadores.nuevos }}</b> alumno(s) se anotaron en otro profesorado y falta que Secretaría lo vea.</span>
+    <button class="btn btn-primary chico" @click="filtroEstado = 'profesorado_nuevo'">Ver</button>
+  </div>
+
   <div v-if="error" class="alert alert-error" style="margin-bottom: 12px">{{ error }}</div>
 
   <div class="card">
@@ -147,11 +169,16 @@ function prepararCorreo(r) {
       <input v-model="busqueda" type="search" placeholder="Buscar por nombre, DNI o carrera...">
       <select v-model="filtroEstado" style="max-width: 220px">
         <option value="">Todos los estados</option>
+        <option value="profesorado_nuevo">🆕 Profesorado nuevo (por revisar)</option>
         <option value="pendiente_secretaria">Pendientes</option>
         <option value="observado_secretaria">Observados</option>
         <option value="aprobado_secretaria">Aprobados</option>
         <option value="rechazado_secretaria">Rechazados</option>
         <option value="cargado_plataforma">En plataforma</option>
+      </select>
+      <select v-model="filtroCarrera" style="max-width: 260px">
+        <option value="">Todos los profesorados</option>
+        <option v-for="n in nombresCarreras" :key="n" :value="n">{{ n }}</option>
       </select>
       <button class="btn btn-secondary" @click="cargar">⟳ Actualizar</button>
     </div>
@@ -172,6 +199,7 @@ function prepararCorreo(r) {
             <td>
               <div v-for="c in r.carreras" :key="c.nombre_carrera" class="text-sm">
                 {{ c.nombre_carrera }}<span v-if="r.carreras.length > 1" class="text-muted"> ({{ c.anio_actual }}°)</span>
+                <span v-if="c.nueva" class="pill pill-nuevo">🆕 Nuevo</span>
               </div>
             </td>
             <td>{{ r.carreras.length > 1 ? '—' : r.carreras[0].anio_actual + '°' }}</td>
@@ -218,7 +246,10 @@ function prepararCorreo(r) {
       <dt>Profesorado/s</dt>
       <dd>
         <div v-for="c in ficha.carreras" :key="c.id_carrera" class="carrera-fila">
-          <span>{{ c.nombre_carrera }} <span class="text-muted">({{ c.anio_actual }}° año)</span></span>
+          <span>{{ c.nombre_carrera }} <span class="text-muted">({{ c.anio_actual }}° año)</span>
+            <span v-if="c.nueva" class="pill pill-nuevo">🆕 Se anotó solo<template v-if="c.fecha_alta"> el {{ fechaAR(String(c.fecha_alta).slice(0, 10)) }}</template></span>
+          </span>
+          <button v-if="c.nueva" class="btn btn-ok chico" title="Ya lo vi" @click="marcarVista(c)">✓ Visto</button>
           <button v-if="ficha.carreras.length > 1" class="quitar" title="Quitar este profesorado (anotado por error)" @click="quitarCarrera(c)">✕ Quitar</button>
         </div>
       </dd>
@@ -290,6 +321,8 @@ function prepararCorreo(r) {
 .datos { display: grid; grid-template-columns: 170px 1fr; margin: 0; }
 .datos dt, .datos dd { padding: 7px 0; border-bottom: 1px solid var(--border); margin: 0; font-size: 14px; }
 .datos dt { color: var(--text-3); font-size: 13px; }
+.aviso-nuevos { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.pill-nuevo { background: var(--warn-bg); color: var(--warn); font-size: 11px; margin-left: 4px; }
 .carrera-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .quitar { background: none; border: none; color: var(--bad, #c0392b); cursor: pointer; font-size: 13px; padding: 2px 6px; }
 .agregar-carrera { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; padding: 10px; background: var(--surface-2, #f6f8f4); border-radius: var(--radius-sm); }

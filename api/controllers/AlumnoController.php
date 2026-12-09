@@ -102,7 +102,7 @@ class AlumnoController extends Controller
     public function actionAgregarCarrera(): array
     {
         $a = $this->exigirAprobado();
-        $error = $a->agregarCarrera((int) Yii::$app->request->getBodyParam('id_carrera'));
+        $error = $a->agregarCarrera((int) Yii::$app->request->getBodyParam('id_carrera'), 1, null, true);
         if ($error !== null) {
             throw new BadRequestHttpException($error);
         }

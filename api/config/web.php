@@ -58,6 +58,7 @@ $config = [
                 'POST ingresantes/<id:\d+>/revision' => 'ingresante/revision',
                 'POST ingresantes/<id:\d+>/carreras' => 'ingresante/agregar-carrera',
                 'DELETE ingresantes/<id:\d+>/carreras/<idCarrera:\d+>' => 'ingresante/quitar-carrera',
+                'POST ingresantes/<id:\d+>/carreras/<idCarrera:\d+>/visto' => 'ingresante/carrera-vista',
                 'GET ingresantes/<id:\d+>/documentos/<tipo:dni|titulo>' => 'ingresante/documento',
                 'GET cursadas' => 'verificacion-cursada/index',
                 'PATCH inscripciones-materia/<id:\d+>' => 'verificacion-cursada/verificar',

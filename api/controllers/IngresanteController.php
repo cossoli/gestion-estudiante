@@ -18,6 +18,7 @@ use yii\web\NotFoundHttpException;
  * POST /ingresantes/{id}/revision { "accion": "aprobar|observar|rechazar", "observaciones": "..." }
  * POST   /ingresantes/{id}/carreras              { "id_carrera": 3, "anio_actual": 1, "anio_cohorte": 2027 }
  * DELETE /ingresantes/{id}/carreras/{idCarrera}  quita un profesorado en el que se anotó por error
+ * POST   /ingresantes/{id}/carreras/{idCarrera}/visto  Secretaría ya vio el profesorado que el alumno sumó solo
  */
 class IngresanteController extends Controller
 {
@@ -29,7 +30,7 @@ class IngresanteController extends Controller
     protected function verbs(): array
     {
         return ['index' => ['GET'], 'revision' => ['POST'], 'documento' => ['GET'],
-            'agregar-carrera' => ['POST'], 'quitar-carrera' => ['DELETE']];
+            'agregar-carrera' => ['POST'], 'quitar-carrera' => ['DELETE'], 'carrera-vista' => ['POST']];
     }
 
     public function actionIndex(): array
@@ -84,6 +85,14 @@ class IngresanteController extends Controller
         return $this->fichaDe($id);
     }
 
+    public function actionCarreraVista(int $id, int $idCarrera): array
+    {
+        $this->buscar($id);
+        Yii::$app->db->createCommand()->update('estudiante_carreras', ['revisada' => true],
+            ['id_estudiante' => $id, 'id_carrera' => $idCarrera])->execute();
+        return $this->fichaDe($id);
+    }
+
     private function buscar(int $id): Estudiante
     {
         $e = Estudiante::findOne($id);
@@ -106,6 +115,8 @@ class IngresanteController extends Controller
             'nombre_carrera' => $ec->carrera->nombre_carrera ?? '—',
             'anio_actual' => $ec->anio_actual,
             'principal' => (int) $ec->id_carrera === (int) $e->id_carrera,
+            'nueva' => !$ec->revisada,
+            'fecha_alta' => $ec->fecha_alta,
         ], $e->carrerasCursadas);
         if ($carreras === []) {
             $carreras = [[
@@ -113,6 +124,8 @@ class IngresanteController extends Controller
                 'nombre_carrera' => $e->carrera->nombre_carrera ?? '—',
                 'anio_actual' => $e->anio_actual,
                 'principal' => true,
+                'nueva' => false,
+                'fecha_alta' => null,
             ]];
         }
 
@@ -130,6 +143,7 @@ class IngresanteController extends Controller
             'estado_general' => $e->estado_general,
             'pendiente' => $e->estaPendienteDeRevision(),
             'carreras' => $carreras,
+            'profesorado_nuevo' => in_array(true, array_column($carreras, 'nueva'), true),
             'observaciones' => $e->revision->observaciones_secretaria ?? null,
             // Los PDF ya no son públicos: se piden con GET /ingresantes/{id}/documentos/{dni|titulo}
             'pdf_dni' => !empty($e->documentos->pdf_dni),

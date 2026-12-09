@@ -11,6 +11,8 @@ use yii\db\ActiveRecord;
  * @property int $id_carrera
  * @property int $anio_actual
  * @property int|null $anio_cohorte
+ * @property string|null $fecha_alta
+ * @property bool $revisada  false = el alumno se anotó solo y Secretaría todavía no lo vio
  * @property Carrera $carrera
  */
 class EstudianteCarrera extends ActiveRecord

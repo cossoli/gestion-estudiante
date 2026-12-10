@@ -99,7 +99,7 @@ const carreras = ref([])
 const nuevaCarrera = ref({ id_carrera: '', anio_actual: 1, anio_cohorte: new Date().getFullYear() })
 const errorCarrera = ref('')
 const otrasCarreras = computed(() =>
-  carreras.value.filter((c) => !ficha.value?.carreras.some((fc) => fc.id_carrera === c.id_carrera)))
+  carreras.value.filter((c) => c.inscripcion_abierta !== false && !ficha.value?.carreras.some((fc) => fc.id_carrera === c.id_carrera)))
 
 async function abrirFicha(r) {
   ficha.value = r

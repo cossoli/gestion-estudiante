@@ -36,7 +36,7 @@ class PublicoController extends Controller
 
     public function actionCarreras(): array
     {
-        return Carrera::find()->select(['id_carrera', 'nombre_carrera', 'activa'])->orderBy('nombre_carrera')->asArray()->all();
+        return Carrera::find()->select(['id_carrera', 'nombre_carrera', 'activa', 'inscripcion_abierta'])->orderBy('nombre_carrera')->asArray()->all();
     }
 
     public function actionMaterias(int $id): array

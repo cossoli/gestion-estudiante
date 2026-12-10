@@ -180,8 +180,12 @@ class Estudiante extends ActiveRecord
     public function agregarCarrera(int $idCarrera, int $anioActual = 1, ?int $anioCohorte = null, bool $porElAlumno = false): ?string
     {
         $anioCohorte ??= (int) date('Y');
-        if (!Carrera::find()->where(['id_carrera' => $idCarrera, 'activa' => true])->exists()) {
+        $carrera = Carrera::find()->where(['id_carrera' => $idCarrera, 'activa' => true])->one();
+        if ($carrera === null) {
             return 'Elegí un profesorado.';
+        }
+        if (!$carrera->inscripcion_abierta) {
+            return 'Ese profesorado no tiene la inscripción abierta.';
         }
         if ($anioActual < 1 || $anioActual > 5) {
             return 'El año tiene que estar entre 1 y 5.';

@@ -36,7 +36,7 @@ const aprobado = computed(() => ['aprobado_secretaria', 'cargado_plataforma'].in
 const carreras = ref([])
 const otra = ref('')
 const errorCarrera = ref('')
-const otras = computed(() => carreras.value.filter((c) => c.activa !== false && !alumno.value.carreras.some((ac) => ac.id_carrera === c.id_carrera)))
+const otras = computed(() => carreras.value.filter((c) => c.activa !== false && c.inscripcion_abierta !== false && !alumno.value.carreras.some((ac) => ac.id_carrera === c.id_carrera)))
 onMounted(async () => {
   if (!aprobado.value) return
   try { carreras.value = await publicoApi.carreras() } catch (e) { errorCarrera.value = e.message }

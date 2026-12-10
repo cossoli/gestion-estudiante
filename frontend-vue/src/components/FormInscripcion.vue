@@ -1,6 +1,6 @@
 <script setup>
 // Datos de la inscripción del ingresante: lo usan la inscripción pública y "Mis datos" del alumno.
-import { ref, onMounted } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 import { publicoApi } from '../api/cliente'
 
 const datos = defineModel({ type: Object, required: true })
@@ -25,7 +25,11 @@ function alternar(id) {
   else lista.push(id)
 }
 // Una carrera con cupo cerrado se muestra si el alumno ya la tenía elegida
-const elegible = (c) => c.activa || datos.value.carreras.includes(c.id_carrera)
+// Solo se muestran las carreras con inscripción abierta (Primaria ya no abre cohorte),
+// salvo la que el alumno ya tenía elegida, que la conserva.
+const abierta = (c) => c.activa && c.inscripcion_abierta !== false
+const elegible = (c) => abierta(c) || datos.value.carreras.includes(c.id_carrera)
+const carrerasVisibles = computed(() => carreras.value.filter(elegible))
 </script>
 
 <template>
@@ -76,11 +80,10 @@ const elegible = (c) => c.activa || datos.value.carreras.includes(c.id_carrera)
       <label class="field-label">Profesorado/s al que te inscribís *</label>
       <div v-if="errorCarreras" class="alert alert-error">{{ errorCarreras }}</div>
       <div class="grid" style="gap: 10px; margin-top: 6px">
-        <label v-for="c in carreras" :key="c.id_carrera" class="carrera-check"
+        <label v-for="c in carrerasVisibles" :key="c.id_carrera" class="carrera-check"
           :class="{ elegida: datos.carreras.includes(c.id_carrera), cerrada: !elegible(c) }">
           <input type="checkbox" :checked="datos.carreras.includes(c.id_carrera)" :disabled="!elegible(c)" @change="alternar(c.id_carrera)">
           <span>{{ c.nombre_carrera }}</span>
-          <span v-if="!c.activa" class="cupo">Cupo cerrado</span>
         </label>
       </div>
       <small v-if="errores.carreras" class="err">{{ errores.carreras }}</small>

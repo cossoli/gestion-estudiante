@@ -105,7 +105,7 @@ class InscripcionForm extends Model
             return;
         }
         $previas = $this->estudiante ? array_map(fn($c) => (int) $c->id_carrera, $this->estudiante->carrerasCursadas) : [];
-        $abiertas = Carrera::find()->select('id_carrera')->where(['id_carrera' => $ids, 'activa' => true])->column();
+        $abiertas = Carrera::find()->select('id_carrera')->where(['id_carrera' => $ids, 'activa' => true, 'inscripcion_abierta' => true])->column();
         foreach ($ids as $id) {
             if (!in_array($id, array_map('intval', $abiertas), true) && !in_array($id, $previas, true)) {
                 $this->addError($attr, 'Uno de los profesorados elegidos no tiene la inscripción abierta.');

@@ -56,8 +56,9 @@ class InscripcionMesa extends ActiveRecord
                 'when' => fn($m) => !$m->borrandoResultado],
             ['resultado', 'in', 'range' => ['aprobado', 'reprobado', 'ausente']],
             ['nota_obtenida', 'default', 'value' => null],
-            ['nota_obtenida', 'number', 'min' => 1, 'max' => 10,
-                'message' => 'La nota debe ser un número.',
+            // Las notas son enteras (8 o 9, no 8,5)
+            ['nota_obtenida', 'integer', 'min' => 1, 'max' => 10,
+                'message' => 'La nota tiene que ser un número entero, sin decimales (por ejemplo 8).',
                 'tooSmall' => 'La nota debe estar entre 1 y 10.', 'tooBig' => 'La nota debe estar entre 1 y 10.'],
             ['obs_mesa', 'trim'],
             ['obs_mesa', 'default', 'value' => null],

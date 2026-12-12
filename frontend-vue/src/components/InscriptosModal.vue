@@ -126,7 +126,7 @@ async function guardarResultado() {
                   </div>
                   <div class="field">
                     <label class="field-label">Nota (1-10)</label>
-                    <input v-model="resultado.nota_obtenida" type="number" min="1" max="10" step="1" inputmode="numeric"
+                    <input v-model="resultado.nota_obtenida" type="number" min="1" max="10" step="0.01" inputmode="decimal"
                       :disabled="resultado.resultado === 'ausente'">
                     <small v-if="errores.nota_obtenida" class="error-campo">{{ errores.nota_obtenida }}</small>
                   </div>

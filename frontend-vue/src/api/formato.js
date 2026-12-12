@@ -26,6 +26,23 @@ export const TURNO_LARGO = { feb_mar: 'Febrero - Marzo', julio: 'Julio', septiem
 
 export const NOTA_EN_LETRAS = ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez']
 
+const UNIDADES = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
+  'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte',
+  'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve']
+const DECENAS = { 3: 'treinta', 4: 'cuarenta', 5: 'cincuenta', 6: 'sesenta', 7: 'setenta', 8: 'ochenta', 9: 'noventa' }
+const enPalabras = (n) => (n < 30 ? UNIDADES[n] : DECENAS[Math.floor(n / 10)] + (n % 10 ? ' y ' + UNIDADES[n % 10] : ''))
+
+/** 8 → "ocho", 8.5 → "ocho con cincuenta", 7.35 → "siete con treinta y cinco", 6.05 → "seis con cero cinco" */
+export function notaEnLetras(valor) {
+  if (valor === '' || valor == null) return ''
+  const n = Number(String(valor).replace(',', '.'))
+  if (!Number.isFinite(n) || n < 1 || n > 10) return ''
+  const entero = Math.floor(n)
+  const centesimas = Math.round((n - entero) * 100)
+  if (!centesimas) return UNIDADES[entero]
+  return `${UNIDADES[entero]} con ${centesimas < 10 ? 'cero ' : ''}${enPalabras(centesimas)}`
+}
+
 export const RESULTADO_CURSADA = {
   aprobado: 'Aprobado (regular)', promocion: 'Promoción', desaprobado: 'Desaprobado', ausente: 'Ausente', abandono: 'Abandono',
 }

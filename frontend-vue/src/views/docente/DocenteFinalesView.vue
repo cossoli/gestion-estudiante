@@ -119,7 +119,7 @@ const RESULTADO = { aprobado: ['Aprobado', 'pill-aprobado'], reprobado: ['Reprob
             <td>
               <span v-if="i.resultado" class="text-sm text-muted">🔒 Nota cerrada. Para corregirla, pedíselo a Secretaría.</span>
               <div v-else-if="i.estado_condicion === 'apto'" class="carga">
-                <input v-model="edicion[i.id_inscripcion].nota" type="number" min="1" max="10" step="1" inputmode="numeric" placeholder="Nota"
+                <input v-model="edicion[i.id_inscripcion].nota" type="number" min="1" max="10" step="0.01" inputmode="decimal" placeholder="Nota"
                   :disabled="edicion[i.id_inscripcion].resultado === 'ausente'">
                 <select v-model="edicion[i.id_inscripcion].resultado">
                   <option value="">Resultado</option>

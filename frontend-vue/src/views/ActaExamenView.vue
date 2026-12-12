@@ -3,7 +3,7 @@ import { ref, computed, watch } from 'vue'
 import SelectorMateria from '../components/SelectorMateria.vue'
 import EncabezadoActa from '../components/EncabezadoActa.vue'
 import { mesasApi } from '../api/cliente'
-import { fechaLarga, TURNO_LARGO, NOTA_EN_LETRAS } from '../api/formato'
+import { fechaLarga, TURNO_LARGO, notaEnLetras } from '../api/formato'
 
 const NOTA_APROBACION = 6 // misma regla que la API (InscripcionMesa::NOTA_APROBACION)
 
@@ -47,7 +47,7 @@ function cargarFilas(inscriptos) {
     apellido: i.apellido,
     nombre: i.nombre,
     dni: i.dni,
-    nota: i.nota_obtenida != null ? String(Math.round(i.nota_obtenida)) : '',
+    nota: i.nota_obtenida != null ? String(Number(i.nota_obtenida)) : '',
     ausente: i.resultado === 'ausente',
   }))
   hayCambios.value = false
@@ -79,7 +79,7 @@ async function guardar() {
   guardando.value = true
   mensaje.value = null
   try {
-    const notas = filas.value.map((f) => ({ id_inscripcion: f.id_inscripcion, nota: f.nota || null, ausente: f.ausente }))
+    const notas = filas.value.map((f) => ({ id_inscripcion: f.id_inscripcion, nota: f.nota === '' || f.nota == null ? null : f.nota, ausente: f.ausente }))
     cargarFilas(await mesasApi.guardarNotas(idMesa.value, notas))
     mensaje.value = { tipo: 'ok', texto: 'Notas guardadas.' }
   } catch (e) {
@@ -135,12 +135,10 @@ async function guardar() {
           <td>{{ f.apellido }}, {{ f.nombre }}</td>
           <td>{{ f.dni }}</td>
           <td>
-            <select v-model="f.nota" class="nota" @change="cambiarNota(f)">
-              <option value="">—</option>
-              <option v-for="n in 10" :key="n" :value="String(n)">{{ n }}</option>
-            </select>
+            <input v-model="f.nota" type="number" min="1" max="10" step="0.01" inputmode="decimal" class="nota"
+              placeholder="—" @input="cambiarNota(f)">
           </td>
-          <td>{{ NOTA_EN_LETRAS[f.nota] }}</td>
+          <td>{{ notaEnLetras(f.nota) }}</td>
           <td style="text-align: center">
             <input v-model="f.ausente" type="checkbox" class="ausente" @change="cambiarAusente(f)">
             <span class="solo-impresion-inline">{{ f.ausente ? 'Ausente' : '' }}</span>
